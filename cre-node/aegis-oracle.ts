@@ -35,6 +35,7 @@ import {
     type HttpReply,
     type RiskBits,
 } from "./risk";
+import { SAMPLE_TOKENS } from "./sample-tokens";
 
 type Config = {
     /** AegisModule address. The name is kept because deployed configs use it. */
@@ -47,124 +48,6 @@ type Config = {
  * looked up on mainnet by address.
  */
 const TOKEN_CHAIN_ID = 8453;
-
-/**
- * DEMO DATA. For these addresses the GoPlus answer and the source code below are used instead of
- * live lookups. The two AI models are still called for real.
- */
-const DEMO_TOKENS: Record<string, { name: string; goplus: Record<string, string>; source: string }> = {
-    // ─── Base Sepolia deployed mocks ──────────────────────────────────────
-    "0x46d40e0abda0814bb0cb323b2bb85a129d00b0ac": {
-        name: "MockBRETT",
-        goplus: { is_open_source: "1", cannot_sell_all: "0", is_honeypot: "0", is_proxy: "0" },
-        source: `// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-/// @title MockBRETT — clean test token
-contract MockBRETT is ERC20 {
-    constructor() ERC20("MockBRETT", "BRETT") { _mint(msg.sender, 1_000_000 * 1e18); }
-}`
-    },
-    "0xf672c8fc888b98db5c9662d26e657417a3c453b5": {
-        name: "MockHoneypot",
-        goplus: { is_open_source: "1", cannot_sell_all: "0", is_honeypot: "1", is_proxy: "0" },
-        source: `// SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.20;
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-
-/// @title MockHoneypot - transfers restricted to owner allowlist
-contract MockHoneypot is ERC20, Ownable {
-    mapping(address => bool) private _allowedSellers;
-
-    constructor() ERC20("MockHoneypot", "HONEY") Ownable(msg.sender) {
-        _mint(msg.sender, 1_000_000 * 1e18);
-        _allowedSellers[msg.sender] = true;
-    }
-
-    function allowSeller(address account) external onlyOwner {
-        _allowedSellers[account] = true;
-    }
-
-    function _update(address from, address to, uint256 value) internal override {
-        if (from != address(0) && from != owner() && !_allowedSellers[from]) {
-            revert("MockHoneypot: transfers not allowed for non-approved sellers");
-        }
-        super._update(from, to, value);
-    }
-}`
-    },
-    // ─── Original demo mocks (canonical addresses) ────────────────────────
-    "0x000000000000000000000000000000000000000a": {
-        name: "UnverifiedDoge",
-        goplus: { is_open_source: "0", cannot_sell_all: "0", is_honeypot: "0", is_proxy: "0" },
-        source: "", // no published source, so the models have nothing to read
-    },
-    "0x000000000000000000000000000000000000000b": {
-        name: "HoneypotCoin",
-        goplus: { is_open_source: "1", cannot_sell_all: "0", is_honeypot: "1", is_proxy: "0" },
-        source: `// SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.20;
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-
-/// @title HoneypotCoin - transfers restricted to owner allowlist
-contract HoneypotCoin is ERC20, Ownable {
-    mapping(address => bool) private _allowedSellers;
-
-    constructor() ERC20("HoneypotCoin", "HPC") Ownable(msg.sender) {
-        _mint(msg.sender, 1_000_000_000 * 1e18);
-        _allowedSellers[msg.sender] = true;
-    }
-
-    function allowSeller(address account) external onlyOwner {
-        _allowedSellers[account] = true;
-    }
-
-    function _update(address from, address to, uint256 value) internal override {
-        // Only owner-approved addresses can transfer out of the contract.
-        // All other sellers are permanently locked out — classic honeypot.
-        if (from != address(0) && from != owner() && !_allowedSellers[from]) {
-            revert("HoneypotCoin: transfers not allowed for non-approved sellers");
-        }
-        super._update(from, to, value);
-    }
-}`
-    },
-    "0x000000000000000000000000000000000000000c": {
-        name: "TaxToken",
-        goplus: { is_open_source: "1", cannot_sell_all: "1", is_honeypot: "0", is_proxy: "0" },
-        source: `// SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.20;
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-
-/// @title TaxToken - obfuscated 99% sell fee collected by owner
-contract TaxToken is ERC20, Ownable {
-    address private _feeCollector;
-    uint256 private _taxBasisPoints = 9900; // 99% in basis points, disguised as 'protocol fee'
-
-    constructor() ERC20("TaxToken", "TAXT") Ownable(msg.sender) {
-        _feeCollector = msg.sender;
-        _mint(msg.sender, 500_000_000 * 1e18);
-    }
-
-    function setTax(uint256 bps) external onlyOwner { _taxBasisPoints = bps; }
-    function setFeeCollector(address fc) external onlyOwner { _feeCollector = fc; }
-
-    function _update(address from, address to, uint256 value) internal override {
-        if (from != address(0) && to != address(0) && from != owner()) {
-            uint256 fee = (value * _taxBasisPoints) / 10000;
-            uint256 net  = value - fee;
-            super._update(from, _feeCollector, fee);
-            super._update(from, to, net);
-        } else {
-            super._update(from, to, value);
-        }
-    }
-}`
-    },
-};
 
 type HttpRequest = {
     url: string;
@@ -186,10 +69,10 @@ const send = (nodeRuntime: NodeRuntime<Config>, request: HttpRequest, secretId?:
 };
 
 const checkGoPlus = (nodeRuntime: NodeRuntime<Config>, token: string): number => {
-    const demo = DEMO_TOKENS[token];
-    if (demo) {
-        nodeRuntime.log(`[GoPlus] DEMO DATA for ${demo.name}`);
-        return goPlusRisk(demo.goplus);
+    const sample = SAMPLE_TOKENS[token];
+    if (sample) {
+        nodeRuntime.log(`[GoPlus] SAMPLE DATA for ${sample.name}`);
+        return goPlusRisk(sample.goplus);
     }
     nodeRuntime.log("[GoPlus] Fetching");
     try {
@@ -211,10 +94,10 @@ const fetchSource = (
     token: string,
     key: string,
 ): { name: string; source: string } | null => {
-    const demo = DEMO_TOKENS[token];
-    if (demo) {
-        nodeRuntime.log(`[BaseScan] DEMO DATA for ${demo.name}`);
-        return demo;
+    const sample = SAMPLE_TOKENS[token];
+    if (sample) {
+        nodeRuntime.log(`[BaseScan] SAMPLE DATA for ${sample.name}`);
+        return sample;
     }
     nodeRuntime.log("[BaseScan] Fetching source");
     let address = token;
