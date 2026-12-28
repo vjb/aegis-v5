@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, Loader2, BrainCircuit, ChevronRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BrainCircuit, ChevronRight, Loader2, Send } from 'lucide-react';
+import type { Verdict } from '@/lib/audit';
+import { findToken } from '@/lib/tokens';
 
 // Lightweight markdown renderer — no external deps, works reliably in Next.js App Router
 function renderMd(text: string) {
@@ -59,272 +61,133 @@ type Message = {
     id: string;
     role: 'user' | 'aegis';
     text: string;
-    isAuditUpdate?: boolean;
 };
-
-type AuditResult = {
-    token: string;
-    status: string;
-    score: number;
-};
-
-const AUDIT_TOKENS = ['BRETT', 'TOSHI', 'DEGEN', 'WETH', 'HoneypotCoin', 'TaxToken', 'TimeBomb', 'UnverifiedDoge', 'Honeypot', 'cbBTC'];
 
 const SUGGESTIONS = [
     'What agents are connected?',
-    'What is the firewall configured to block?',
-    'Explain Defense in Depth',
-    'Audit BRETT',
-    'Audit HoneypotCoin',
-    'Audit UnverifiedDoge',
+    'Which risks block a trade?',
+    'Check MockBRETT',
+    'Check HoneypotCoin',
 ];
 
-function detectAuditIntent(text: string): string | null {
-    const lower = text.toLowerCase().trim();
-    for (const t of AUDIT_TOKENS) {
-        if (lower === `audit ${t.toLowerCase()}` ||
-            lower === `audit ${t.toLowerCase()} please` ||
-            lower.startsWith(`audit ${t.toLowerCase()} `) ||
-            lower === `check ${t.toLowerCase()}` ||
-            lower === `scan ${t.toLowerCase()}`) {
-            return t;
-        }
-    }
-    // Generic: "audit|check|scan X" where X is anything
-    const m = lower.match(/^(?:audit|check|scan)\s+([a-z0-9]+)/i);
-    if (m) return m[1];
-    return null;
+/** "check BRETT", "audit BRETT please": the token to check, or null. */
+function tokenToCheck(text: string): string | null {
+    const symbol = /^(?:audit|check|scan)\s+(\w+)(?:\s+please)?[.!]?$/i.exec(text)?.[1];
+    return (symbol && findToken(symbol)?.symbol) || null;
 }
 
-export default function AegisChat({
-    onAuditRequest,
-    lastAuditResult,
-}: {
-    onAuditRequest?: (token: string) => void;
-    lastAuditResult?: AuditResult | null;
+function describeVerdict({ status, token, riskCode, risks, reason }: Verdict): string {
+    if (status === 'ERROR') return `**${token}: no result.** ${reason}`;
+    const found = risks.length > 0 ? ` Risks found: ${risks.join(', ')}.` : '';
+    return `**${token}: ${status.toLowerCase()}**, risk code ${riskCode}.${found} ${reason}`;
+}
+
+const message = (role: Message['role'], text: string): Message => ({ id: crypto.randomUUID(), role, text });
+
+export default function AegisChat({ onCheck, lastVerdict }: {
+    onCheck: (token: string) => void;
+    /** The newest result from the feed, repeated here. */
+    lastVerdict: Verdict | null;
 }) {
     const [messages, setMessages] = useState<Message[]>([{
         id: 'welcome',
         role: 'aegis',
-        text: 'AEGIS security firewall online. I\'m synced with the Chainlink CRE DON and your Base Sepolia. Ask me about agents, verdicts, or the firewall — or type "audit BRETT" to kick off a live oracle run.',
+        text: 'Ask about the agents, the rules or recent results, or type "check MockBRETT" to check a token.',
     }]);
     const [input, setInput] = useState('');
-    const [streaming, setStreaming] = useState(false);
-    const [streamingId, setStreamingId] = useState<string | null>(null);
-    const [pendingAuditToken, setPendingAuditToken] = useState<string | null>(null);
-    const bottomRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const [waiting, setWaiting] = useState(false);
+    const [shownVerdict, setShownVerdict] = useState<Verdict | null>(null);
+    const bottom = useRef<HTMLDivElement>(null);
+
+    if (lastVerdict && lastVerdict !== shownVerdict) {
+        setShownVerdict(lastVerdict);
+        setMessages((all) => [...all, { id: `verdict-${all.length}`, role: 'aegis', text: describeVerdict(lastVerdict) }]);
+    }
 
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        bottom.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    // When oracle completes, inject status update into chat
-    useEffect(() => {
-        if (!lastAuditResult || !pendingAuditToken) return;
-        if (lastAuditResult.token.toLowerCase() !== pendingAuditToken.toLowerCase()) return;
-
-        const isApproved = lastAuditResult.status === 'APPROVED';
-        const updateMsg: Message = {
-            id: `audit-result-${Date.now()}`,
-            role: 'aegis',
-            isAuditUpdate: true,
-            text: isApproved
-                ? `✅ **${lastAuditResult.token} CLEARED** — riskCode=${lastAuditResult.score}. All 8 risk vectors clean. Swap can proceed.`
-                : `⛔ **${lastAuditResult.token} BLOCKED** — riskCode=${lastAuditResult.score} (0x${lastAuditResult.score.toString(16).toUpperCase()}). Token flagged by the Chainlink CRE oracle.`,
-        };
-        setMessages(prev => [...prev, updateMsg]);
-        setPendingAuditToken(null);
-    }, [lastAuditResult, pendingAuditToken]);
-
-    const send = useCallback(async (text?: string) => {
-        const userText = (text ?? input).trim();
-        if (!userText || streaming) return;
-
+    const send = async (raw: string) => {
+        const text = raw.trim();
+        if (!text || waiting) return;
         setInput('');
+        const history = [...messages, message('user', text)];
+        setMessages(history);
 
-        // Check for audit intent first
-        const auditToken = detectAuditIntent(userText);
-        if (auditToken && onAuditRequest) {
-            const userMsg: Message = { id: Date.now().toString(), role: 'user', text: userText };
-            const aegisMsg: Message = {
-                id: (Date.now() + 1).toString(),
-                role: 'aegis',
-                text: `Checking **${auditToken}**. Progress is in the Oracle Feed on the right.`,
-            };
-            setMessages(prev => [...prev, userMsg, aegisMsg]);
-            setPendingAuditToken(auditToken);
-            onAuditRequest(auditToken);
+        const token = tokenToCheck(text);
+        if (token) {
+            setMessages([...history, message('aegis', `Checking **${token}**. Progress is on the right.`)]);
+            onCheck(token);
             return;
         }
 
-        const userMsg: Message = { id: Date.now().toString(), role: 'user', text: userText };
-        setMessages(prev => [...prev, userMsg]);
-        setStreaming(true);
-
-        const aegisId = (Date.now() + 1).toString();
-        setMessages(prev => [...prev, { id: aegisId, role: 'aegis', text: '' }]);
-        setStreamingId(aegisId);
-
+        setWaiting(true);
+        let answer: string;
         try {
-            const history = [...messages, userMsg].map(m => ({
-                role: m.role === 'aegis' ? 'assistant' : 'user',
-                content: m.text,
-            }));
-
             const res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: history }),
+                body: JSON.stringify({
+                    messages: history.map((m) => ({ role: m.role === 'aegis' ? 'assistant' : 'user', content: m.text })),
+                }),
             });
-
-            if (!res.ok) {
-                const errBody = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-                throw new Error(errBody.error || `HTTP ${res.status}`);
-            }
-            if (!res.body) throw new Error('No stream body');
-
-            const reader = res.body.getReader();
-            const dec = new TextDecoder();
-            let buf = '';
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                buf += dec.decode(value, { stream: true });
-                const lines = buf.split('\n\n');
-                buf = lines.pop() || '';
-                for (const chunk of lines) {
-                    if (!chunk.startsWith('data: ')) continue;
-                    try {
-                        const { text: delta } = JSON.parse(chunk.slice(6));
-                        if (delta) setMessages(prev => prev.map(m =>
-                            m.id === aegisId ? { ...m, text: m.text + delta } : m
-                        ));
-                    } catch { /* ignore */ }
-                }
-            }
-        } catch (e: any) {
-            setMessages(prev => prev.map(m =>
-                m.id === aegisId ? { ...m, text: `⚠ Error: ${e.message}` } : m
-            ));
-        } finally {
-            setStreaming(false);
-            setStreamingId(null);
-            // If the message is still empty after streaming (API returned nothing), show error
-            setMessages(prev => prev.map(m =>
-                m.id === aegisId && m.text === '' ? { ...m, text: '⚠ No response received. Check OPENAI_API_KEY in .env and that the dev server can reach the API.' } : m
-            ));
-            setTimeout(() => inputRef.current?.focus(), 50);
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            answer = data.text;
+        } catch (e) {
+            answer = `Error: ${e instanceof Error ? e.message : 'unknown'}`;
         }
-    }, [input, streaming, messages, onAuditRequest]);
+        setMessages((all) => [...all, message('aegis', answer)]);
+        setWaiting(false);
+    };
 
     return (
-        <div className="flex flex-col h-full" style={{ background: 'var(--bg-base)' }}>
-
-            {/* Panel header */}
-            <div className="flex items-center justify-between px-5 py-4 flex-shrink-0"
-                style={{ borderBottom: '1px solid var(--border)', background: 'rgba(13,20,36,0.6)' }}>
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                        <span className="mono text-sm font-semibold" style={{ color: 'var(--cyan)' }}>AEGIS</span>
-                        <span className="mono text-xs" style={{ color: 'var(--text-subtle)' }}>AI Security Oracle</span>
-                    </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full pulse-slow" style={{ background: 'var(--green)', boxShadow: '0 0 4px var(--green)' }} />
-                    <span className="mono text-xs" style={{ color: 'var(--green)' }}>Online</span>
-                </div>
+        <div className="flex flex-col h-full">
+            <div className="px-5 py-4 flex-shrink-0 mono text-sm font-semibold" style={{ borderBottom: '1px solid var(--border)', color: 'var(--cyan)' }}>
+                AEGIS
             </div>
 
-            {/* Messages */}
             <div className="flex-1 overflow-y-auto" style={{ padding: '20px 16px 8px' }}>
-                <div className="space-y-8">
-                    {messages.map(msg => (
-                        <div key={msg.id} className={`flex gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                            {msg.role === 'aegis' && (
-                                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
-                                    style={{ background: msg.isAuditUpdate ? 'rgba(74,222,128,0.15)' : 'linear-gradient(135deg, #38bdf8 0%, #818cf8 100%)', border: msg.isAuditUpdate ? '1px solid rgba(74,222,128,0.3)' : 'none' }}>
-                                    <BrainCircuit className="w-3.5 h-3.5" style={{ color: msg.isAuditUpdate ? 'var(--green)' : 'white' }} />
-                                </div>
-                            )}
-                            <div
-                                className="rounded-xl mono text-xs"
-                                style={{
-                                    maxWidth: '85%',
-                                    padding: '14px 18px',
-                                    marginTop: '10px',
-                                    marginBottom: '10px',
-                                    background: msg.role === 'user'
-                                        ? 'rgba(56,189,248,0.1)'
-                                        : msg.isAuditUpdate
-                                            ? 'rgba(74,222,128,0.05)'
-                                            : 'var(--bg-card)',
-                                    border: `1px solid ${msg.role === 'user'
-                                        ? 'rgba(56,189,248,0.2)'
-                                        : msg.isAuditUpdate
-                                            ? 'rgba(74,222,128,0.2)'
-                                            : 'var(--border)'}`,
-                                    color: 'var(--text-primary)',
-                                    lineHeight: 1.75,
-                                    minWidth: streamingId === msg.id ? 80 : undefined,
-                                    minHeight: streamingId === msg.id ? 40 : undefined,
-                                }}>
-                                {streamingId === msg.id && msg.text === '' ? (
-                                    <span style={{ color: 'var(--cyan)' }}>
-                                        <Loader2 className="w-3 h-3 animate-spin inline mr-1.5" /> thinking…
-                                    </span>
-                                ) : (
-                                    <>{renderMd(msg.text)}</>
-                                )}
-                            </div>
+                {messages.map((msg) => (
+                    <div key={msg.id} className={`flex gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                        {msg.role === 'aegis' && (
+                            <BrainCircuit className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--cyan)', marginTop: 24 }} />
+                        )}
+                        <div className="rounded-xl mono text-xs" style={{
+                            maxWidth: '85%',
+                            padding: '14px 18px',
+                            margin: '10px 0',
+                            background: msg.role === 'user' ? 'var(--cyan-dim)' : 'var(--bg-card)',
+                            border: '1px solid var(--border-bright)',
+                            lineHeight: 1.75,
+                        }}>
+                            {renderMd(msg.text)}
                         </div>
-                    ))}
-                    <div ref={bottomRef} />
-                </div>
+                    </div>
+                ))}
+                {waiting && <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--cyan)' }} />}
+                <div ref={bottom} />
             </div>
 
-            {/* Suggestion chips — only in initial state */}
             {messages.length === 1 && (
-                <div className="px-4 pb-3 flex-shrink-0">
-                    <p className="mono text-xs mb-2.5" style={{ color: 'var(--text-subtle)' }}>Try asking:</p>
-                    <div className="flex flex-col gap-2">
-                        {SUGGESTIONS.map(s => (
-                            <button key={s} onClick={() => send(s)}
-                                className="flex items-center gap-2 text-left mono text-xs px-3 py-2.5 rounded-lg transition-all"
-                                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-bright)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-                            >
-                                <ChevronRight className="w-3 h-3 flex-shrink-0" style={{ color: 'var(--cyan)' }} />
-                                {s}
-                            </button>
-                        ))}
-                    </div>
+                <div className="px-4 pb-3 flex flex-col gap-2 flex-shrink-0">
+                    {SUGGESTIONS.map((suggestion) => (
+                        <button key={suggestion} onClick={() => void send(suggestion)} className="btn btn-ghost mono text-xs">
+                            <ChevronRight className="w-3 h-3" /> {suggestion}
+                        </button>
+                    ))}
                 </div>
             )}
 
-            {/* Input */}
-            <div className="px-4 py-4 flex-shrink-0" style={{ borderTop: '1px solid var(--border)' }}>
-                <div className="flex gap-2">
-                    <input
-                        ref={inputRef}
-                        value={input}
-                        onChange={e => setInput(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
-                        placeholder='Ask AEGIS or type "audit BRETT"…'
-                        disabled={streaming}
-                        className="inp mono text-xs"
-                        style={{ flex: 1, height: 40 }}
-                    />
-                    <button onClick={() => send()} disabled={streaming || !input.trim()} className="btn btn-cyan"
-                        style={{ padding: '0 16px', height: 40, flexShrink: 0 }}>
-                        {streaming
-                            ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <Send className="w-4 h-4" />}
-                    </button>
-                </div>
-            </div>
+            <form className="flex gap-2 px-4 py-4 flex-shrink-0" style={{ borderTop: '1px solid var(--border)' }}
+                onSubmit={(e) => { e.preventDefault(); void send(input); }}>
+                <input value={input} onChange={(e) => setInput(e.target.value)} disabled={waiting} aria-label="Message"
+                    placeholder='Ask, or type "check MockBRETT"' className="inp mono text-xs" style={{ flex: 1, height: 40 }} />
+                <button disabled={waiting || !input.trim()} className="btn btn-cyan" title="Send" style={{ height: 40 }}>
+                    <Send className="w-4 h-4" />
+                </button>
+            </form>
         </div>
     );
 }
