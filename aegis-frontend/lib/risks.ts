@@ -1,6 +1,6 @@
 /** Names of the risk bits, in order. They match RISK in cre-node/risk.ts. */
 export const RISK_BITS = [
-    { name: 'Unverified code', source: 'GoPlus', about: 'The source code is not published.' },
+    { name: 'Unverified code', source: 'GoPlus', about: 'The source code is not published. Closed-source or unlisted tokens still block if GoPlus omits honeypot or sell answers.' },
     { name: 'Sell restriction', source: 'GoPlus', about: 'Holders cannot sell everything, or can be blacklisted.' },
     { name: 'Honeypot', source: 'GoPlus', about: 'The token can be bought but not sold.' },
     { name: 'Proxy contract', source: 'GoPlus', about: 'The owner can replace the code later.' },

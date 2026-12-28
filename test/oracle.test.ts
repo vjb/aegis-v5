@@ -103,6 +103,10 @@ test("GoPlus: known answers set bits, and missing answers block", () => {
     assert.equal(goPlusRisk({ ...good, is_honeypot: "1", is_proxy: "1" }), RISK.honeypot | RISK.proxyContract);
     assert.equal(goPlusRisk({ ...good, is_honeypot: undefined }), RISK.checkIncomplete);
     assert.equal(goPlusRisk({ ...good, cannot_sell_all: "" }), RISK.checkIncomplete);
+    assert.equal(
+        goPlusRisk({ is_open_source: "0", cannot_sell_all: null, is_honeypot: null, is_proxy: null }),
+        RISK.unverifiedCode | RISK.checkIncomplete,
+    );
     assert.equal(goPlusRisk(undefined), RISK.checkIncomplete);
 });
 

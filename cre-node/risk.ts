@@ -102,7 +102,12 @@ export function reviewSource(
     return code;
 }
 
-/** Turns GoPlus's answer for one token into risk bits. A missing answer is not a clean one. */
+/**
+ * Turns GoPlus's answer for one token into risk bits. GoPlus omits or nulls `is_honeypot` and
+ * `cannot_sell_all` when an answer is unknown (such as unlisted, 100%-buy-tax or closed-source
+ * tokens); those stay `checkIncomplete` so turning off `unverifiedCode` never skips active
+ * honeypot or sell-restriction checks.
+ */
 export function goPlusRisk(data: Record<string, unknown> | null | undefined): number {
     if (!data) return RISK.checkIncomplete;
     let code = 0;
