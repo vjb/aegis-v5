@@ -79,7 +79,7 @@ The tests use stand-ins for the AI models, GoPlus and the blockchain, so they ne
 
 ## More
 
-[Proof for the claims here](docs/PROOF.md) · [Running it with your own keys](docs/SETUP.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md)
+[Proof for the claims here](docs/PROOF.md) · [Running it with your own keys](docs/SETUP.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md) · [Agent skill](.claude/skills/add-risk-check/SKILL.md)
 
 ## Credits and licence
 
