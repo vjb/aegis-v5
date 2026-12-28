@@ -32,4 +32,5 @@ These are from March 2026, on the Base Sepolia test network. The contract and th
 
 - The current contract has not been deployed, and the current checker has not been run with real keys.
 - No report has reached a contract from a deployed Chainlink workflow.
+- The rebuilt dashboard passes its build and type checks, but has not been tried in a browser.
 - How often the AI models are right has not been measured.
