@@ -32,14 +32,20 @@ The sample tokens work at any deployment, because the checker knows them by addr
 
 ## Session keys
 
-An agent can also act through a Safe with a session key, which may call only `requestAudit` and `triggerSwap`. This needs a Pimlico key and `AGENT_PRIVATE_KEY` in `.env`:
+An agent can also act through a Safe with a session key, which may call only `requestAudit` and `triggerSwap`. Put a Pimlico key and `AGENT_PRIVATE_KEY` in `.env`. First, as the owner (using `PRIVATE_KEY`), deploy the Safe and give it a 0.05 ETH budget:
+
+```sh
+node scripts/setup_session.ts
+```
+
+After that, the agent scripts need only `AGENT_PRIVATE_KEY` (not `PRIVATE_KEY`) and stop when the budget runs low instead of refilling it:
 
 ```sh
 node scripts/request_audit.ts <token address>
 node scripts/trigger_swap.ts <token address> <amount in wei> 1
 ```
 
-The first run creates a Safe for that session key and gives it a budget of 0.05 ETH. The dashboard only runs checks for the owner, so between the two commands you run the checker on the first transaction yourself, and pass on the risk code it prints:
+The dashboard only runs checks for the owner, so between the two agent commands you run the checker on the first transaction yourself, and pass on the risk code it prints:
 
 ```sh
 docker exec aegis-oracle-node cre workflow simulate . --target base-sepolia --evm-tx-hash <transaction> --trigger-index 0 --evm-event-index 0 --non-interactive
