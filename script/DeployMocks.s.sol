@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.23;
 
-import { console } from "forge-std/console.sol";
 import { Script } from "forge-std/Script.sol";
 import { AegisModule } from "../src/AegisModule.sol";
 
@@ -69,7 +68,11 @@ contract MockERC20 {
  *     --broadcast
  */
 contract DeployMocks is Script {
-    function run() external {
+    /// @dev Foundry prints the three returned addresses after the run.
+    function run()
+        external
+        returns (MockERC20 mockBrett, MockERC20 mockHoneypot, AegisModule aegisModule)
+    {
         uint256 deployerPk = vm.envUint("PRIVATE_KEY");
         address deployer = vm.addr(deployerPk);
         address forwarder = vm.envAddress("KEYSTONE_FORWARDER");
@@ -77,24 +80,16 @@ contract DeployMocks is Script {
         vm.startBroadcast(deployerPk);
 
         // Deploy mock tokens
-        MockERC20 mockBrett = new MockERC20("Mock BRETT", "mBRETT");
-        MockERC20 mockHoneypot = new MockERC20("Mock Honeypot", "mHONEY");
+        mockBrett = new MockERC20("Mock BRETT", "mBRETT");
+        mockHoneypot = new MockERC20("Mock Honeypot", "mHONEY");
 
         // Mint 1M of each to deployer
         mockBrett.mint(deployer, 1_000_000 ether);
         mockHoneypot.mint(deployer, 1_000_000 ether);
 
         // Reports are refused until the owner also calls setTrustedWorkflow.
-        AegisModule aegisModule = new AegisModule(forwarder);
+        aegisModule = new AegisModule(forwarder);
 
         vm.stopBroadcast();
-
-        // Log addresses
-        console.log("===== DEPLOYMENT COMPLETE =====");
-        console.log("MockBRETT:    ", address(mockBrett));
-        console.log("MockHoneypot: ", address(mockHoneypot));
-        console.log("AegisModule:  ", address(aegisModule));
-        console.log("Deployer:     ", deployer);
-        console.log("===============================");
     }
 }

@@ -47,7 +47,7 @@ contract AegisModule is IERC7579Module, IReceiver {
     uint16 public riskMask = type(uint16).max;
 
     /// Settings passed to the checker with each request, as JSON.
-    string public firewallConfig = '{"maxTax":5}';
+    string public firewallConfig = "{\"maxTax\":5}";
 
     /// Remaining budget in wei. Zero means not subscribed.
     mapping(address agent => uint256) public agentAllowances;

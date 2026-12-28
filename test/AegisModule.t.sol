@@ -67,7 +67,7 @@ contract AegisModuleTest is Test {
 
     function test_requestAudit_recordsAgentAndToken() public {
         vm.expectEmit(address(module));
-        emit AegisModule.AuditRequested(1, agent1, token, '{"maxTax":5}');
+        emit AegisModule.AuditRequested(1, agent1, token, "{\"maxTax\":5}");
         uint256 tradeId = _request(agent1, token);
 
         (address agent, address requested) = module.tradeRequests(tradeId);
