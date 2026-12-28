@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeLine, readRiskCode, runAudit, type AuditEvent, type Chain, type RunChecker } from "../aegis-frontend/lib/audit.ts";
 import { toLogEntries } from "../aegis-frontend/lib/log.ts";
+import { checkLocalPost } from "../aegis-frontend/lib/module.ts";
 import { findToken, TOKENS } from "../aegis-frontend/lib/tokens.ts";
 import { RISK_BITS } from "../aegis-frontend/lib/risks.ts";
 import { RISK } from "../cre-node/risk.ts";
@@ -129,4 +130,94 @@ test("a token is found by its exact name only", () => {
 
 test("the dashboard names every risk bit the checker can set", () => {
     assert.equal(RISK_BITS.length, Object.keys(RISK).length);
+});
+
+const post = (headers: Record<string, string>) =>
+    new Request("http://127.0.0.1:3000/api/firewall", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ riskMask: 0 }),
+    });
+
+test("POST routes allow the local dashboard and refuse foreign origins, hosts and content types", () => {
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "127.0.0.1:3000",
+                origin: "http://127.0.0.1:3000",
+                "content-type": "application/json",
+            }),
+        ),
+        null,
+    );
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "localhost:3000",
+                origin: "http://localhost:3000",
+                "content-type": "application/json; charset=utf-8",
+            }),
+        ),
+        null,
+    );
+
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "127.0.0.1:3000",
+                origin: "https://evil.example",
+                "content-type": "application/json",
+            }),
+        )?.status,
+        403,
+    );
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "127.0.0.1:3000",
+                origin: "null",
+                "content-type": "application/json",
+            }),
+        )?.status,
+        403,
+    );
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "127.0.0.1:3000",
+                origin: "http://127.0.0.1:8080",
+                "content-type": "application/json",
+            }),
+        )?.status,
+        403,
+    );
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "127.0.0.1:3000",
+                "content-type": "application/json",
+            }),
+        )?.status,
+        403,
+    );
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "rebind.attacker.example:3000",
+                origin: "http://rebind.attacker.example:3000",
+                "content-type": "application/json",
+            }),
+        )?.status,
+        403,
+    );
+    assert.equal(
+        checkLocalPost(
+            post({
+                host: "127.0.0.1:3000",
+                origin: "http://127.0.0.1:3000",
+                "content-type": "text/plain",
+            }),
+        )?.status,
+        415,
+    );
 });

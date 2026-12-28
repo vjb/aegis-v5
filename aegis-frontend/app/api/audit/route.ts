@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseEventLogs } from 'viem';
 import { runAudit, type Chain, type RunChecker } from '@/lib/audit';
-import { connect, failed, MODULE_ABI } from '@/lib/module';
+import { checkLocalPost, connect, failed, MODULE_ABI } from '@/lib/module';
 import { findToken, type Token } from '@/lib/tokens';
 
 export const dynamic = 'force-dynamic';
@@ -57,6 +57,8 @@ function moduleChain(token: Token): Chain {
 }
 
 export async function POST(request: Request) {
+    const refused = checkLocalPost(request);
+    if (refused) return refused;
     let token: Token | undefined;
     let chain: Chain;
     try {

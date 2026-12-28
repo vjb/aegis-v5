@@ -1,6 +1,6 @@
 import { formatEther, getAddress, parseEther } from 'viem';
 import { listAgents } from '@/lib/agents';
-import { connect, EXPLORER, failed } from '@/lib/module';
+import { checkLocalPost, connect, EXPLORER, failed } from '@/lib/module';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+    const refused = checkLocalPost(request);
+    if (refused) return refused;
     try {
         const { action, address, budgetEth } = await request.json();
         const { module, publicClient, walletClient } = connect();

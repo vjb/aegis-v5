@@ -72,3 +72,27 @@ export function errorMessage(error: unknown): string {
 }
 
 export const failed = (error: unknown) => Response.json({ error: errorMessage(error) }, { status: 500 });
+
+const LOCAL_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/;
+
+/** Refuses browser requests from other sites or rebinding names before a POST route touches keys. */
+export function checkLocalPost(request: Request): Response | null {
+    const host = request.headers.get('host')?.trim().toLowerCase() ?? '';
+    if (!LOCAL_HOST.test(host)) {
+        return Response.json({ error: 'Local dashboard requests only' }, { status: 403 });
+    }
+    const contentType = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+    if (contentType !== 'application/json') {
+        return Response.json({ error: 'Content-Type must be application/json' }, { status: 415 });
+    }
+    const origin = request.headers.get('origin')?.trim() ?? '';
+    try {
+        const parsed = new URL(origin);
+        if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.host.toLowerCase() !== host) {
+            return Response.json({ error: 'Cross-origin requests are refused' }, { status: 403 });
+        }
+    } catch {
+        return Response.json({ error: 'Cross-origin requests are refused' }, { status: 403 });
+    }
+    return null;
+}

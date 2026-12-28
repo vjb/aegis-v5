@@ -1,7 +1,7 @@
 import { formatEther } from 'viem';
 import { listAgents } from '@/lib/agents';
 import { toLogEntries } from '@/lib/log';
-import { connect, errorMessage, failed, loadEnv, recentEvents } from '@/lib/module';
+import { checkLocalPost, connect, errorMessage, failed, loadEnv, recentEvents } from '@/lib/module';
 import { RISK_BITS, riskNames } from '@/lib/risks';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +49,8 @@ ${state}
 Use only the state above for facts about agents, budgets, funds and results. If something isn't there, say you don't know. Be short and plain.`;
 
 export async function POST(request: Request) {
+    const refused = checkLocalPost(request);
+    if (refused) return refused;
     try {
         const { messages } = await request.json();
         const key = loadEnv().OPENAI_API_KEY;
