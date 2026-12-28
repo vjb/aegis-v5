@@ -1,0 +1,36 @@
+﻿2026-12-28T05:00:25.4999708Z ##[group]Run forge test
+2026-12-28T05:00:25.5000026Z [36;1mforge test[0m
+2026-12-28T05:00:25.5035543Z shell: /usr/bin/bash -e {0}
+2026-12-28T05:00:25.5035798Z env:
+2026-12-28T05:00:25.5036289Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-28T05:00:25.5036617Z ##[endgroup]
+2026-12-28T05:00:25.5800424Z No files changed, compilation skipped
+2026-12-28T05:00:25.6013387Z 
+2026-12-28T05:00:25.6014149Z Ran 24 tests for test/AegisModule.t.sol:AegisModuleTest
+2026-12-28T05:00:25.6015125Z [PASS] test_approval_cannotBeUsedByAnotherAgent() (gas: 265048)
+2026-12-28T05:00:25.6016372Z [PASS] test_approval_cannotBeUsedForAnotherToken() (gas: 206032)
+2026-12-28T05:00:25.6021648Z [PASS] test_approval_lateReportForOldRequestDoesNotClear() (gas: 300923)
+2026-12-28T05:00:25.6022284Z [PASS] test_approval_newRequestCancelsOldApproval() (gas: 319121)
+2026-12-28T05:00:25.6022895Z [PASS] test_limit_agentsSharingOneAccountShareItsBudget() (gas: 905664)
+2026-12-28T05:00:25.6023445Z [PASS] test_onInstall_neverChangesTheOwner() (gas: 39959)
+2026-12-28T05:00:25.6023940Z [PASS] test_onReport_cannotBeReplayed() (gas: 249774)
+2026-12-28T05:00:25.6024418Z [PASS] test_onReport_readsTheSecondArgument() (gas: 186414)
+2026-12-28T05:00:25.6024912Z [PASS] test_onReport_refusesAnotherWorkflow() (gas: 175188)
+2026-12-28T05:00:25.6025522Z [PASS] test_onReport_refusesEverythingUntilAWorkflowIsSet() (gas: 2815204)
+2026-12-28T05:00:25.6026814Z [PASS] test_onReport_refusesOtherCallers() (gas: 143142)
+2026-12-28T05:00:25.6027743Z [PASS] test_onReport_selectorMatchesChainlink() (gas: 30853)
+2026-12-28T05:00:25.6028708Z [PASS] test_ownerOnlyFunctionsRefuseOthers() (gas: 342091)
+2026-12-28T05:00:25.6030110Z [PASS] test_requestAudit_recordsAgentAndToken() (gas: 135096)
+2026-12-28T05:00:25.6031281Z [PASS] test_requestAudit_refusesStranger() (gas: 39781)
+2026-12-28T05:00:25.6032349Z [PASS] test_revokedAgentCannotAskOrTrade() (gas: 253735)
+2026-12-28T05:00:25.6033600Z [PASS] test_riskMask_blocksEveryBitByDefault() (gas: 2248310)
+2026-12-28T05:00:25.6034430Z [PASS] test_riskMask_cannotAcceptAnUnfinishedCheck() (gas: 194834)
+2026-12-28T05:00:25.6034934Z [PASS] test_riskMask_codeAbove16BitsIsRefused() (gas: 183487)
+2026-12-28T05:00:25.6035386Z [PASS] test_riskMask_ownerCanAcceptOneRisk() (gas: 349941)
+2026-12-28T05:00:25.6035807Z [PASS] test_swap_refusesOverBudget() (gas: 204541)
+2026-12-28T05:00:25.6036874Z [PASS] test_swap_refusesZeroMinimumAndEmptyTreasury() (gas: 271866)
+2026-12-28T05:00:25.6037786Z [PASS] test_swap_spendsBudgetAndUsesUpApproval() (gas: 262193)
+2026-12-28T05:00:25.6038273Z [PASS] test_treasury_depositAndWithdraw() (gas: 79066)
+2026-12-28T05:00:25.6038842Z Suite result: ok. 24 passed; 0 failed; 0 skipped; finished in 2.94ms (4.80ms CPU time)
+2026-12-28T05:00:25.6039180Z 
+2026-12-28T05:00:25.6039554Z Ran 1 test suite in 7.05ms (2.94ms CPU time): 24 tests passed, 0 failed, 0 skipped (24 total tests)
