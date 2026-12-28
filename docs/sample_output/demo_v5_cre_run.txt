@@ -153,7 +153,6 @@ Return ONLY a valid JSON object with these exact boolean keys plus a reasoning s
 2026-03-08T00:19:33Z [SIMULATION] Execution finished signal received
 2026-03-08T00:19:33Z [SIMULATION] Skipping WorkflowEngineV2
 
-{"level":"debug","claims":{"aud":["https://api.cre.chain.link/","https://cre-production.eu.auth0.com/userinfo"],"azp":"vMqPqJ3ApbeN8jNeA42Dn4UxbkfhQQkW","exp":1772930059,"https://api.cre.chain.link/email":"vjbeltrani@gmail.com","https://api.cre.chain.link/email_verified":true,"https://api.cre.chain.link/organization_roles":"ROOT","https://api.cre.chain.link/organization_status":"GATED","iat":1772929159,"iss":"https://login.chain.link/","org_id":"org_tz3JbGlqTtkTRfLm","scope":"openid profile email offline_access","sub":"auth0|698681f7ee5330a0a980c116"},"time":"2026-03-08T00:19:33Z","message":"JWT claims decoded"}
 {"level":"debug","claim_key":"https://api.cre.chain.link/organization_status","organization_status":"GATED","time":"2026-03-08T00:19:33Z","message":"checking organization status claim"}
 {"level":"debug","organization_status":"GATED","has_access":false,"time":"2026-03-08T00:19:33Z","message":"deployment access status retrieved"}
 ╭──────────────────────────────────────────────────────╮
