@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Shared session key utilities for agent UserOp signing.
  * 
