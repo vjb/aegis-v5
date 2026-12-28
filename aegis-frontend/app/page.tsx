@@ -1,15 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Shield, Bot, SlidersHorizontal, FileText, ShoppingBag, Lock, Unlock, Radio, Zap, Wallet, RefreshCw } from 'lucide-react';
+import { Shield, Bot, SlidersHorizontal, FileText, Lock, Unlock, Radio, Zap, Wallet, RefreshCw } from 'lucide-react';
 import AgentsTab from './components/AgentsTab';
 import FirewallTab from './components/FirewallTab';
 import AuditLogTab from './components/AuditLogTab';
-import MarketplaceTab from './components/MarketplaceTab';
 import OracleFeed from './components/OracleFeed';
 import AegisChat from './components/AegisChat';
 
-type Tab = 'agents' | 'firewall' | 'log' | 'marketplace';
+type Tab = 'agents' | 'firewall' | 'log';
 
 type WalletInfo = {
   ownerAddress: string;
@@ -144,7 +143,6 @@ export default function Home() {
     { id: 'agents', label: 'Agents', icon: Bot },
     { id: 'firewall', label: 'Firewall', icon: SlidersHorizontal },
     { id: 'log', label: 'Audit Log', icon: FileText },
-    { id: 'marketplace', label: 'Marketplace', icon: ShoppingBag },
   ];
 
   const shortAddr = wallet?.ownerAddress
@@ -287,7 +285,6 @@ export default function Home() {
             {activeTab === 'agents' && <AgentsTab isKilled={isKilled} onAudit={(tok: string) => setTriggerAudit(tok)} />}
             {activeTab === 'firewall' && <FirewallTab />}
             {activeTab === 'log' && <AuditLogTab refreshTrigger={auditVersion} />}
-            {activeTab === 'marketplace' && <MarketplaceTab isKilled={isKilled} onAudit={(tok: string) => { setActiveTab('agents'); setTriggerAudit(tok); }} />}
           </div>
         </div>
 
