@@ -23,16 +23,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
       - uses: foundry-rs/foundry-toolchain@v1
       # Only the Solidity test library is needed here.
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: forge build
       - run: forge test
-      # No lockfile is committed yet: this saves the one CI made, so it can be.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pnpm-lock
-          path: pnpm-lock.yaml
 
   node-tests:
     name: Checker, dashboard and session tests
@@ -44,8 +40,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
       - run: node scripts/demo.ts # needs nothing installed
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm test:node
 
   typecheck:
@@ -58,7 +55,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm typecheck
 
   lint:
@@ -71,8 +69,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
       - uses: foundry-rs/foundry-toolchain@v1
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm lint
 
   checker:
