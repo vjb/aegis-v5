@@ -1,34 +1,20 @@
-# Environment variables - never commit secrets
+# Never commit secrets
 .env
 .env.*
 !.env.example
 
-# V3 reference material - local only
-v3-reference/
-
-# Sample output — only flat files tracked, subdirs are local test runs
-docs/sample_output/*/
-
-# Node
 node_modules/
-dist/
 .next/
-out/
 
 # Foundry
 cache/
 out/
 broadcast/
 
-# OS
+# Written by the CRE container
+cre-node/.cre_*
+
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
-
-alto.log
-
-# Presentation generator input (local only)
-presentation_content.md
