@@ -10,30 +10,26 @@
 import {
     bytesToHex,
     ConfidentialHTTPClient,
-    ConsensusAggregationByFields,
     EVMClient,
     getNetwork,
     handler,
     hexToBase64,
-    median,
     Runner,
+    text,
     TxStatus,
     type EVMLog,
-    type NodeRuntime,
     type Runtime,
 } from "@chainlink/cre-sdk";
 import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters } from "viem";
 import {
-    fromBits,
     goPlusRisk,
     oneLine,
     readMaxTax,
     reviewSource,
     RISK,
-    toBits,
+    templateSafeJson,
     type AskModel,
     type HttpReply,
-    type RiskBits,
 } from "./risk";
 import { SAMPLE_TOKENS } from "./sample-tokens";
 
@@ -56,61 +52,60 @@ type HttpRequest = {
     bodyString?: string;
 };
 
-type Keys = { basescan: string; openAi: string; groq: string };
-
-const send = (nodeRuntime: NodeRuntime<Config>, request: HttpRequest, secretId?: string): HttpReply => {
+/**
+ * Runs in Chainlink's enclave. A request names a secret as {{.ID}} in a header, and the enclave
+ * fills it in, so this code never holds the key.
+ */
+const send = (runtime: Runtime<Config>, request: HttpRequest, secretId?: string): HttpReply => {
     const response = new ConfidentialHTTPClient()
-        .sendRequest(nodeRuntime, {
-            vaultDonSecrets: secretId ? [{ key: secretId, namespace: "aegis" }] : [],
-            request,
+        .sendRequest(runtime, {
+            vaultDonSecrets: secretId ? [{ key: secretId }] : [],
+            request: { ...request, timeout: "10s" }, // the longest Chainlink allows
         })
         .result();
-    return { statusCode: response.statusCode, body: new TextDecoder().decode(response.body) };
+    return { statusCode: response.statusCode, body: text(response) };
 };
 
-const checkGoPlus = (nodeRuntime: NodeRuntime<Config>, token: string): number => {
+const checkGoPlus = (runtime: Runtime<Config>, token: string): number => {
     const sample = SAMPLE_TOKENS[token];
     if (sample) {
-        nodeRuntime.log(`[GoPlus] SAMPLE DATA for ${sample.name}`);
+        runtime.log(`[GoPlus] SAMPLE DATA for ${sample.name}`);
         return goPlusRisk(sample.goplus);
     }
-    nodeRuntime.log("[GoPlus] Fetching");
+    runtime.log("[GoPlus] Fetching");
     try {
-        const reply = send(nodeRuntime, {
+        const reply = send(runtime, {
             url: `https://api.gopluslabs.io/api/v1/token_security/${TOKEN_CHAIN_ID}?contract_addresses=${token}`,
             method: "GET",
         });
         if (reply.statusCode === 200) return goPlusRisk(JSON.parse(reply.body).result?.[token]);
-        nodeRuntime.log(`[GoPlus] HTTP ${reply.statusCode}`);
+        runtime.log(`[GoPlus] HTTP ${reply.statusCode}`);
     } catch (error) {
-        nodeRuntime.log(`[GoPlus] Failed: ${oneLine(error, 200)}`);
+        runtime.log(`[GoPlus] Failed: ${oneLine(error, 200)}`);
     }
     return RISK.checkIncomplete;
 };
 
 /** Returns null when the lookup failed. An empty source means the code was never published. */
 const fetchSource = (
-    nodeRuntime: NodeRuntime<Config>,
+    runtime: Runtime<Config>,
     token: string,
-    key: string,
 ): { name: string; source: string } | null => {
     const sample = SAMPLE_TOKENS[token];
     if (sample) {
-        nodeRuntime.log(`[BaseScan] SAMPLE DATA for ${sample.name}`);
+        runtime.log(`[BaseScan] SAMPLE DATA for ${sample.name}`);
         return sample;
     }
-    nodeRuntime.log("[BaseScan] Fetching source");
+    runtime.log("[BaseScan] Fetching source");
     let address = token;
     try {
+        // Etherscan only takes its key in the address, where the enclave can't fill it in.
+        const key = runtime.getSecret({ id: "AEGIS_BASESCAN_SECRET" }).result().value;
         for (let hop = 0; hop < 2; hop++) {
-            const reply = send(
-                nodeRuntime,
-                {
-                    url: `https://api.etherscan.io/v2/api?chainid=${TOKEN_CHAIN_ID}&module=contract&action=getsourcecode&address=${address}&apikey=${key}`,
-                    method: "GET",
-                },
-                "AEGIS_BASESCAN_SECRET",
-            );
+            const reply = send(runtime, {
+                url: `https://api.etherscan.io/v2/api?chainid=${TOKEN_CHAIN_ID}&module=contract&action=getsourcecode&address=${address}&apikey=${key}`,
+                method: "GET",
+            });
             if (reply.statusCode !== 200) return null;
             const body = JSON.parse(reply.body);
             const contract = body.status === "1" ? body.result?.[0] : undefined;
@@ -128,18 +123,18 @@ const fetchSource = (
 };
 
 const chatModel =
-    (nodeRuntime: NodeRuntime<Config>, url: string, model: string, key: string, secretId: string): AskModel =>
+    (runtime: Runtime<Config>, url: string, model: string, secretId: string): AskModel =>
     (messages) =>
         send(
-            nodeRuntime,
+            runtime,
             {
                 url,
                 method: "POST",
                 multiHeaders: {
-                    Authorization: { values: [`Bearer ${key}`] },
+                    Authorization: { values: [`Bearer {{.${secretId}}}`] },
                     "Content-Type": { values: ["application/json"] },
                 },
-                bodyString: JSON.stringify({
+                bodyString: templateSafeJson({
                     model,
                     temperature: 0,
                     response_format: { type: "json_object" },
@@ -149,73 +144,45 @@ const chatModel =
             secretId,
         );
 
-const checkToken = (nodeRuntime: NodeRuntime<Config>, input: { token: string }): RiskBits => {
-    nodeRuntime.log(`Checking ${input.token}`);
-    const code = checkGoPlus(nodeRuntime, input.token);
-    nodeRuntime.log(`[GoPlus] Risk code: ${code}`);
-    return toBits(code);
-};
+const checkSource = (runtime: Runtime<Config>, token: string, maxTax: number): number => {
+    const log = (line: string) => runtime.log(line);
 
-const checkSource = (
-    nodeRuntime: NodeRuntime<Config>,
-    input: { token: string; maxTax: number; keys: Keys },
-): RiskBits => {
-    const log = (line: string) => void nodeRuntime.log(line);
-    const { token, maxTax, keys } = input;
-
-    const contract = fetchSource(nodeRuntime, token, keys.basescan);
+    const contract = fetchSource(runtime, token);
     if (!contract) {
         log("[BaseScan] LOOKUP FAILED: the trade will be blocked");
-        return toBits(RISK.checkIncomplete);
+        return RISK.checkIncomplete;
     }
     if (!contract.source) {
         log("[BaseScan] No published source, so the AI models have nothing to read");
-        return toBits(RISK.unverifiedCode);
+        return RISK.unverifiedCode;
     }
     log(`[BaseScan] Source: ${contract.source.length} chars`);
 
-    const code = reviewSource(
+    return reviewSource(
         { ...contract, maxTax },
         [
             {
                 name: "GPT-4o",
                 ask: chatModel(
-                    nodeRuntime,
+                    runtime,
                     "https://api.openai.com/v1/chat/completions",
                     "gpt-4o",
-                    keys.openAi,
                     "AEGIS_OPENAI_SECRET",
                 ),
             },
             {
                 name: "Llama-3",
                 ask: chatModel(
-                    nodeRuntime,
+                    runtime,
                     "https://api.groq.com/openai/v1/chat/completions",
                     "llama-3.1-8b-instant",
-                    keys.groq,
                     "AEGIS_GROQ_SECRET",
                 ),
             },
         ],
         log,
     );
-    return toBits(code);
 };
-
-/** Nodes may see different answers. Each risk is settled by the median node. */
-const agreeOnBits = () =>
-    ConsensusAggregationByFields<RiskBits>({
-        unverifiedCode: median,
-        sellRestriction: median,
-        honeypot: median,
-        proxyContract: median,
-        obfuscatedTax: median,
-        privilegeEscalation: median,
-        externalCallRisk: median,
-        logicBomb: median,
-        checkIncomplete: median,
-    });
 
 const onAuditRequested = (runtime: Runtime<Config>, log: EVMLog): string => {
     // AuditRequested(uint256 indexed tradeId, address indexed user, address indexed targetToken, string)
@@ -224,18 +191,10 @@ const onAuditRequested = (runtime: Runtime<Config>, log: EVMLog): string => {
     const token = `0x${bytesToHex(log.topics[3]).slice(-40).toLowerCase()}`;
     const [firewallConfig] = decodeAbiParameters(parseAbiParameters("string"), bytesToHex(log.data));
 
-    const secret = (id: string) => runtime.getSecret({ id }).result().value;
-    const keys: Keys = {
-        basescan: secret("AEGIS_BASESCAN_SECRET"),
-        openAi: secret("AEGIS_OPENAI_SECRET"),
-        groq: secret("AEGIS_GROQ_SECRET"),
-    };
-
-    const tokenBits = runtime.runInNodeMode(checkToken, agreeOnBits())({ token }).result();
-    const sourceBits = runtime
-        .runInNodeMode(checkSource, agreeOnBits())({ token, maxTax: readMaxTax(firewallConfig), keys })
-        .result();
-    const riskCode = fromBits(tokenBits) | fromBits(sourceBits);
+    runtime.log(`Checking ${token}`);
+    const tokenRisk = checkGoPlus(runtime, token);
+    runtime.log(`[GoPlus] Risk code: ${tokenRisk}`);
+    const riskCode = tokenRisk | checkSource(runtime, token, readMaxTax(firewallConfig));
 
     // The dashboard reads this exact line.
     runtime.log(`Final Risk Code: ${riskCode}`);

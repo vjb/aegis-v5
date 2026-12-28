@@ -125,11 +125,9 @@ export function readMaxTax(firewallConfig: string): number {
     }
 }
 
-export type RiskBits = Record<keyof typeof RISK, number>;
-
-/** Splits a code into 0/1 fields so oracle nodes can agree on each risk separately. */
-export const toBits = (code: number): RiskBits =>
-    Object.fromEntries(Object.entries(RISK).map(([name, bit]) => [name, code & bit ? 1 : 0])) as RiskBits;
-
-export const fromBits = (bits: RiskBits): number =>
-    Object.entries(RISK).reduce((code, [name, bit]) => (bits[name as keyof RiskBits] ? code | bit : code), 0);
+/**
+ * JSON for a request body. Chainlink's enclave fills in {{.NAME}} with a secret, so token code
+ * containing "{{" could ask for our keys. The escaped form means the same to whoever reads it.
+ */
+export const templateSafeJson = (value: unknown): string =>
+    JSON.stringify(value).replaceAll("{{", "{\\u007b");

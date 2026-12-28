@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
     buildMessages,
-    fromBits,
     goPlusRisk,
     MAX_SOURCE_CHARS,
     oneLine,
     readMaxTax,
     reviewSource,
     RISK,
-    toBits,
+    templateSafeJson,
     type AskModel,
 } from "../cre-node/risk.ts";
 
@@ -105,8 +104,11 @@ test("GoPlus: known answers set bits, and missing answers block", () => {
     assert.equal(goPlusRisk(undefined), RISK.checkIncomplete);
 });
 
-test("risk codes survive being split into bits", () => {
-    for (const code of [0, 36, 256, 511]) assert.equal(fromBits(toBits(code)), code);
+test("token code can't ask Chainlink's enclave for a secret", () => {
+    const body = { content: "// {{.AEGIS_OPENAI_SECRET}} {{{ }}" };
+    const json = templateSafeJson(body);
+    assert.ok(!json.includes("{{"));
+    assert.deepEqual(JSON.parse(json), body);
 });
 
 test("maxTax falls back to 5 when the setting is unusable", () => {
