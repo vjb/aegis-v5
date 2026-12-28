@@ -389,16 +389,6 @@ input[type="range"]::-webkit-slider-thumb {
 .fade-up:nth-child(4) { animation-delay: 0.15s; }
 .fade-up:nth-child(5) { animation-delay: 0.2s; }
 
-/* Heimdall purple glow */
-@keyframes heimdall-glow {
-  0%, 100% { box-shadow: 0 0 6px rgba(129, 140, 248, 0.2); }
-  50% { box-shadow: 0 0 14px rgba(129, 140, 248, 0.4); }
-}
-
-.heimdall-glow {
-  animation: heimdall-glow 2.5s ease-in-out infinite;
-}
-
 /* Subtle noise texture overlay for depth */
 main::before {
   content: '';

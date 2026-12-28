@@ -1,30 +1,26 @@
 // @ts-nocheck
 /**
- * V5 Swap UserOp — Submit triggerSwap via ERC-7579 Session Key
+ * V5 Audit UserOp — Submit requestAudit via ERC-7579 Session Key
  *
  * The agent signs this UserOp with its SESSION KEY — the owner's private key
  * is NOT used. SmartSessionsValidator validates the permission scope.
  *
  * Usage:
- *   pnpm ts-node --transpile-only scripts/v5_swap_userop.ts <tokenAddress> <amountInWei> <amountOutMin>
+ *   node scripts/request_audit.ts <tokenAddress>
  *
- * Output: Prints tx hash to stdout for PowerShell capture.
+ * Output: Prints tx hash to stdout.
  */
 
 import { getAddress, encodeFunctionData, parseEther, type Address, type Hex } from "viem";
-import { createSessionClients, sendSessionKeyUserOp } from "./v5_session_utils";
+import { createSessionClients, sendSessionKeyUserOp } from "./session.ts";
 import * as dotenv from "dotenv";
 
 dotenv.config();
 
 const AEGIS_MODULE_ABI = [
     {
-        name: "triggerSwap", type: "function", stateMutability: "nonpayable",
-        inputs: [
-            { name: "_token", type: "address" },
-            { name: "_amountIn", type: "uint256" },
-            { name: "_amountOutMinimum", type: "uint256" },
-        ], outputs: []
+        name: "requestAudit", type: "function", stateMutability: "nonpayable",
+        inputs: [{ name: "_token", type: "address" }], outputs: []
     },
     {
         name: "subscribeAgent", type: "function", stateMutability: "nonpayable",
@@ -37,15 +33,12 @@ const AEGIS_MODULE_ABI = [
 
 async function main() {
     const args = process.argv.slice(2);
-    if (args.length < 3) {
-        console.error("Usage: v5_swap_userop.ts <tokenAddress> <amountInWei> <amountOutMin>");
+    if (args.length < 1) {
+        console.error("Usage: request_audit.ts <tokenAddress>");
         process.exit(1);
     }
 
     const tokenAddress = getAddress(args[0]) as Address;
-    const amountIn = BigInt(args[1]);
-    const amountOutMin = BigInt(args[2]);
-
     const ownerPk = process.env.PRIVATE_KEY as Hex;
     const agentPk = process.env.AGENT_PRIVATE_KEY as Hex;
     const moduleAddress = getAddress(process.env.AEGIS_MODULE_ADDRESS!) as Address;
@@ -97,17 +90,17 @@ async function main() {
         console.error(`AGENT: Allowance ${allowance} wei — OK`);
     }
 
-    // Submit triggerSwap via SESSION KEY
-    const swapData = encodeFunctionData({
+    // Submit requestAudit via SESSION KEY
+    const auditData = encodeFunctionData({
         abi: AEGIS_MODULE_ABI,
-        functionName: "triggerSwap",
-        args: [tokenAddress, amountIn, amountOutMin],
+        functionName: "requestAudit",
+        args: [tokenAddress],
     });
 
-    console.error(`SWAP: Submitting triggerSwap(${tokenAddress}, ${amountIn}, ${amountOutMin}) via session key...`);
-    const txHash = await sendSessionKeyUserOp(swapData, moduleAddress, clients);
+    console.error(`AUDIT: Submitting requestAudit(${tokenAddress}) via session key...`);
+    const txHash = await sendSessionKeyUserOp(auditData, moduleAddress, clients);
 
-    // Print ONLY the tx hash to stdout (PowerShell captures this)
+    // Print ONLY the tx hash to stdout (so it can be captured)
     console.log(txHash);
     process.exit(0);
 }

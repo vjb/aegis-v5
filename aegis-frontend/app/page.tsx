@@ -1,15 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Shield, Bot, SlidersHorizontal, FileText, ShoppingBag, Lock, Unlock, Radio, Zap, Wallet, RefreshCw } from 'lucide-react';
+import { Shield, Bot, SlidersHorizontal, FileText, Lock, Unlock, Radio, Zap, Wallet, RefreshCw } from 'lucide-react';
 import AgentsTab from './components/AgentsTab';
 import FirewallTab from './components/FirewallTab';
 import AuditLogTab from './components/AuditLogTab';
-import MarketplaceTab from './components/MarketplaceTab';
 import OracleFeed from './components/OracleFeed';
 import AegisChat from './components/AegisChat';
 
-type Tab = 'agents' | 'firewall' | 'log' | 'marketplace';
+type Tab = 'agents' | 'firewall' | 'log';
 
 type WalletInfo = {
   ownerAddress: string;
@@ -144,7 +143,6 @@ export default function Home() {
     { id: 'agents', label: 'Agents', icon: Bot },
     { id: 'firewall', label: 'Firewall', icon: SlidersHorizontal },
     { id: 'log', label: 'Audit Log', icon: FileText },
-    { id: 'marketplace', label: 'Marketplace', icon: ShoppingBag },
   ];
 
   const shortAddr = wallet?.ownerAddress
@@ -188,14 +186,7 @@ export default function Home() {
             Chainlink CRE DON
           </span>
           <span style={{ color: 'var(--border-bright)', margin: '0 2px' }}>·</span>
-          <span className="flex items-center gap-2" title="Heimdall EVM Decompiler (Docker)" style={{ cursor: 'help', marginRight: 3 }}>
-            <span className="w-2 h-2 rounded-full" style={{ background: dockerUp ? 'var(--indigo, #818cf8)' : 'var(--red)', boxShadow: `0 0 6px ${dockerUp ? 'rgba(129,140,248,0.5)' : 'var(--red)'}` }} />
-            <span style={{ color: dockerUp ? 'var(--indigo, #818cf8)' : 'var(--red)' }}>
-              {dockerUp ? 'Heimdall' : 'Heimdall Off'}
-            </span>
-          </span>
-          <span style={{ color: 'var(--border-bright)', margin: '0 2px' }}>·</span>
-          <span style={{ marginLeft: 2 }}>{wallet?.network || 'Base VNet'}</span>
+          <span style={{ marginLeft: 2 }}>{wallet?.network || 'Base Sepolia'}</span>
         </div>
 
         {/* Right — wallet pill + kill switch */}
@@ -294,7 +285,6 @@ export default function Home() {
             {activeTab === 'agents' && <AgentsTab isKilled={isKilled} onAudit={(tok: string) => setTriggerAudit(tok)} />}
             {activeTab === 'firewall' && <FirewallTab />}
             {activeTab === 'log' && <AuditLogTab refreshTrigger={auditVersion} />}
-            {activeTab === 'marketplace' && <MarketplaceTab isKilled={isKilled} onAudit={(tok: string) => { setActiveTab('agents'); setTriggerAudit(tok); }} />}
           </div>
         </div>
 

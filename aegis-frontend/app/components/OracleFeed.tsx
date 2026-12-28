@@ -123,17 +123,10 @@ export default function OracleFeed({ isKilled, externalTrigger, onTriggerConsume
             case 'static-analysis': {
                 const isGoPlus = data.source?.includes('GoPlus');
                 const isBaseScan = data.source?.includes('BaseScan');
-                const isHeimdall = data.source?.includes('Heimdall');
                 if (isGoPlus) {
                     data.status === 'pending'
                         ? upsertPhase(runId, 'GoPlus — Static Analysis', 'running')
                         : (upsertPhase(runId, 'GoPlus — Static Analysis', 'done'), upsertPhase(runId, 'BaseScan — Contract Source', 'running'));
-                } else if (isHeimdall) {
-                    data.status === 'pending'
-                        ? upsertPhase(runId, 'Heimdall — Bytecode Decompilation', 'running')
-                        : data.status === 'error'
-                            ? upsertPhase(runId, 'Heimdall — Bytecode Decompilation', 'error')
-                            : upsertPhase(runId, 'Heimdall — Bytecode Decompilation', 'done');
                 } else if (isBaseScan) {
                     data.status === 'pending'
                         ? upsertPhase(runId, 'BaseScan — Contract Source', 'running')
@@ -201,10 +194,7 @@ export default function OracleFeed({ isKilled, externalTrigger, onTriggerConsume
                     )}
                 </div>
                 <div className="flex items-center gap-2">
-                    <span className="mono text-xs" style={{ color: 'var(--text-subtle)' }}>GoPlus · AI · Heimdall</span>
-                    <a href="/visualizer" target="_blank" rel="noreferrer"
-                        className="mono text-xs" style={{ color: 'var(--cyan)', textDecoration: 'none', opacity: 0.8 }}
-                        title="Open CRE Pipeline Visualizer">⛨ Visualizer ↗</a>
+                    <span className="mono text-xs" style={{ color: 'var(--text-subtle)' }}>GoPlus · AI</span>
                     {runs.length > 0 && (
                         <button onClick={() => setRuns([])} className="btn btn-ghost" style={{ padding: '5px 10px', fontSize: 11 }} title="Clear feed">
                             <Trash2 className="w-3.5 h-3.5" /> Clear
@@ -245,15 +235,13 @@ export default function OracleFeed({ isKilled, externalTrigger, onTriggerConsume
                             {/* Phases */}
                             <div className="space-y-2 mb-3">
                                 {run.phases.map((p, i) => (
-                                    <div key={i} className={`flex items-center gap-2.5 mono text-xs ${p.label.includes('Heimdall') ? 'heimdall-glow' : ''}`} style={{ borderRadius: p.label.includes('Heimdall') ? 6 : 0, padding: p.label.includes('Heimdall') ? '2px 4px' : 0 }}>
-                                        {p.status === 'running' && <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" style={{ color: p.label.includes('Heimdall') ? 'var(--indigo)' : 'var(--cyan)' }} />}
-                                        {p.status === 'done' && <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: p.label.includes('Heimdall') ? 'var(--indigo)' : 'var(--green)' }} />}
+                                    <div key={i} className="flex items-center gap-2.5 mono text-xs">
+                                        {p.status === 'running' && <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" style={{ color: 'var(--cyan)' }} />}
+                                        {p.status === 'done' && <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--green)' }} />}
                                         {p.status === 'error' && <XCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--red)' }} />}
                                         {p.status === 'pending' && <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--text-subtle)' }} />}
                                         <span style={{
-                                            color: p.label.includes('Heimdall')
-                                                ? (p.status === 'running' ? 'var(--indigo)' : p.status === 'done' ? 'var(--indigo)' : p.status === 'error' ? 'var(--red)' : 'var(--text-subtle)')
-                                                : (p.status === 'running' ? 'var(--cyan)' : p.status === 'done' ? 'var(--text-muted)' : p.status === 'error' ? 'var(--red)' : 'var(--text-subtle)'),
+                                            color: p.status === 'running' ? 'var(--cyan)' : p.status === 'done' ? 'var(--text-muted)' : p.status === 'error' ? 'var(--red)' : 'var(--text-subtle)',
                                         }}>{p.label}</span>
                                     </div>
                                 ))}

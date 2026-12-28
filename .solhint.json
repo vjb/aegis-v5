@@ -1,18 +1,13 @@
 {
   "extends": "solhint:recommended",
   "rules": {
-    "avoid-low-level-calls": "off",
-    "code-complexity": ["error", 9],
-    "compiler-version": ["error", ">=0.8.0"],
-    "contract-name-camelcase": "off",
-    "const-name-snakecase": "off",
-    "func-name-mixedcase": "off",
+    "compiler-version": ["error", "^0.8.23"],
     "func-visibility": ["error", { "ignoreConstructors": true }],
-    "max-line-length": ["error", 123],
-    "named-parameters-mapping": "warn",
+    "gas-custom-errors": "off",
     "no-empty-blocks": "off",
-    "not-rely-on-time": "off",
+    "no-global-import": "off",
     "one-contract-per-file": "off",
-    "var-name-mixedcase": "off"
+    "func-name-mixedcase": "off",
+    "use-natspec": "off"
   }
 }

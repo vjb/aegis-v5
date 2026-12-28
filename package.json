@@ -1,73 +1,32 @@
 {
-  "name": "aegis-v4",
-  "version": "0.1.0",
-  "description": "A Foundry template for building modules using the ModuleKit",
-  "license": "GPL-3.0",
-  "author": {
-    "name": "Rhinestone",
-    "url": "https://rhinestone.wtf"
+  "name": "aegis-protocol-v5",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Spending limits and token checks for AI trading agents, enforced by a smart contract",
+  "license": "MIT",
+  "author": "vjb",
+  "engines": {
+    "node": ">=22.18"
   },
   "scripts": {
     "build": "forge build",
-    "build:optimized": "FOUNDRY_PROFILE=optimized forge build",
-    "build:smt": "FOUNDRY_PROFILE=smt forge build",
-    "clean": "rm -rf artifacts broadcast cache docs out out-optimized out-svg",
-    "gas:report": "forge test --gas-report --mp \"./test/integration/**/*.sol\" --nmt \"test(Fuzz)?_RevertWhen_\\w{1,}?\"",
-    "gas:snapshot": "forge snapshot --mp \"./test/integration/**/*.sol\" --nmt \"test(Fuzz)?_RevertWhen_\\w{1,}?\"",
-    "gas:snapshot:optimized": "pnpm run build:optimized && FOUNDRY_PROFILE=test-optimized forge snapshot --mp \"./test/integration/**/*.sol\" --nmt \"test(Fork)?(Fuzz)?_RevertWhen_\\w{1,}?\"",
-    "lint": "pnpm run lint:sol && bun run prettier:check",
-    "lint:sol": "forge fmt --check && pnpm solhint \"{script,src,test}/**/*.sol\"",
-    "prepack": "pnpm install && bash ./shell/prepare-artifacts.sh",
-    "prettier:check": "prettier --check \"**/*.{json,md,svg,yml}\"",
-    "prettier:write": "prettier --write \"**/*.{json,md,svg,yml}\"",
-    "test": "forge test",
-    "test:lite": "FOUNDRY_PROFILE=lite forge test",
-    "test:optimized": "pnpm run build:optimized && FOUNDRY_PROFILE=test-optimized forge test"
+    "test": "pnpm test:contracts && pnpm test:node",
+    "test:contracts": "forge test",
+    "test:node": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "forge fmt --check && solhint \"{script,src,test}/**/*.sol\""
   },
   "dependencies": {
     "@rhinestone/module-sdk": "^0.4.0",
-    "@rhinestone/modulekit": "^0.5.1",
-    "permissionless": "^0.3.4"
-  },
-  "files": [
-    "src",
-    "test",
-    "script",
-    "package.json",
-    "foundry.toml",
-    "remappings.txt"
-  ],
-  "homepage": "https://docs.rhinestone.wtf/module-template",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/rhinestonewtf/module-template.git"
-  },
-  "bugs": {
-    "url": "https://github.com/rhinestonewtf/module-template/issues"
-  },
-  "keywords": [
-    "account abstraction",
-    "smart account modules",
-    "module template"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@rhinestone/sentinellist",
-      "esbuild"
-    ]
+    "dotenv": "^16.4.5",
+    "permissionless": "^0.3.4",
+    "viem": "^2.46.3"
   },
   "devDependencies": {
-    "@pimlico/alto": "^0.0.20",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.2",
-    "@types/jest": "^30.0.0",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "jest": "^30.2.0",
-    "jest-environment-jsdom": "^30.2.0",
-    "ts-jest": "^29.4.6"
+    "@types/node": "^24.0.0",
+    "forge-std": "github:foundry-rs/forge-std#v1.9.7",
+    "solhint": "^5.0.3",
+    "typescript": "^5.9.0"
   }
 }

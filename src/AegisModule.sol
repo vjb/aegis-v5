@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.23;
 
-import { ERC7579ExecutorBase } from "modulekit/Modules.sol";
+import { IERC7579Module } from "./interfaces/IERC7579Module.sol";
 
 /**
  * @title AegisModule V5 — ERC-7579 AI Security Firewall Executor
@@ -20,8 +20,7 @@ import { ERC7579ExecutorBase } from "modulekit/Modules.sol";
  *         Multi-agent: Owner subscribes multiple AI agents with individual ETH budgets.
  *         Each agent is independently allowlisted and budget-capped.
  *
- * @dev Inherits ERC7579ExecutorBase from rhinestone/modulekit.
- *      Base Sepolia: mock swap (no DEX liquidity). Mainnet: Uniswap V3 multi-fee-tier.
+ * @dev Base Sepolia: mock swap (no DEX liquidity). Mainnet: Uniswap V3 multi-fee-tier.
  *      Commented-out production code preserved below triggerSwap().
  */
 
@@ -53,7 +52,10 @@ interface IV3SwapRouter {
 // ─── AegisModule
 // ─────────────────────────────────────────────────────────────
 
-contract AegisModule is ERC7579ExecutorBase {
+contract AegisModule is IERC7579Module {
+    /// ERC-7579 module type for executors.
+    uint256 internal constant TYPE_EXECUTOR = 2;
+
     // ─── Base Mainnet Constants
     // ────────────────────────────────────────
     address public constant SWAP_ROUTER = 0x2626664c2603336E57B271c5C0b26F421741e481;
