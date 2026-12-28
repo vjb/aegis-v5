@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-label="Animated demo of Aegis checking four sample token trades offline">
+  <title>Aegis offline checker demo (sample data)</title>
+  <style>
+.mono { font-family: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace; font-size: 19px; white-space: pre; }
+.cap-text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 21px; font-weight: 600; fill: #f8fafc; }
+.title-text { font-family: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace; font-size: 15px; fill: #94a3b8; }
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.cursor { animation: blink 1s steps(1, end) infinite; }
+@keyframes window_1 {
+  0% { visibility: visible; opacity: 1; }
+  14.2857%, 100% { visibility: hidden; opacity: 0; }
+}
+.beat-1, .cap-1 { animation: window_1 28.0s steps(1, end) infinite; }
+@keyframes window_2 {
+  0% { visibility: hidden; opacity: 0; }
+  14.2857% { visibility: visible; opacity: 1; }
+  35.7143%, 100% { visibility: hidden; opacity: 0; }
+}
+.beat-2, .cap-2 { animation: window_2 28.0s steps(1, end) infinite; }
+@keyframes ln_2_0 {
+  0%, 14.8214% { opacity: 0; }
+  15.3214%, 100% { opacity: 1; }
+}
+.ln-2-0 { animation: ln_2_0 28.0s linear infinite; }
+@keyframes ln_2_1 {
+  0%, 15.8929% { opacity: 0; }
+  16.3929%, 100% { opacity: 1; }
+}
+.ln-2-1 { animation: ln_2_1 28.0s linear infinite; }
+@keyframes ln_2_2 {
+  0%, 17.1429% { opacity: 0; }
+  17.6429%, 100% { opacity: 1; }
+}
+.ln-2-2 { animation: ln_2_2 28.0s linear infinite; }
+@keyframes ln_2_3 {
+  0%, 18.0357% { opacity: 0; }
+  18.5357%, 100% { opacity: 1; }
+}
+.ln-2-3 { animation: ln_2_3 28.0s linear infinite; }
+@keyframes ln_2_4 {
+  0%, 19.1071% { opacity: 0; }
+  19.6071%, 100% { opacity: 1; }
+}
+.ln-2-4 { animation: ln_2_4 28.0s linear infinite; }
+@keyframes ln_2_5 {
+  0%, 20.3571% { opacity: 0; }
+  20.8571%, 100% { opacity: 1; }
+}
+.ln-2-5 { animation: ln_2_5 28.0s linear infinite; }
+@keyframes ln_2_6 {
+  0%, 21.2500% { opacity: 0; }
+  21.7500%, 100% { opacity: 1; }
+}
+.ln-2-6 { animation: ln_2_6 28.0s linear infinite; }
+@keyframes ln_2_7 {
+  0%, 22.6786% { opacity: 0; }
+  23.1786%, 100% { opacity: 1; }
+}
+.ln-2-7 { animation: ln_2_7 28.0s linear infinite; }
+@keyframes window_3 {
+  0% { visibility: hidden; opacity: 0; }
+  35.7143% { visibility: visible; opacity: 1; }
+  57.1429%, 100% { visibility: hidden; opacity: 0; }
+}
+.beat-3, .cap-3 { animation: window_3 28.0s steps(1, end) infinite; }
+@keyframes ln_3_3 {
+  0%, 36.2500% { opacity: 0; }
+  36.7500%, 100% { opacity: 1; }
+}
+.ln-3-3 { animation: ln_3_3 28.0s linear infinite; }
+@keyframes ln_3_4 {
+  0%, 37.3214% { opacity: 0; }
+  37.8214%, 100% { opacity: 1; }
+}
+.ln-3-4 { animation: ln_3_4 28.0s linear infinite; }
+@keyframes ln_3_5 {
+  0%, 38.5714% { opacity: 0; }
+  39.0714%, 100% { opacity: 1; }
+}
+.ln-3-5 { animation: ln_3_5 28.0s linear infinite; }
+@keyframes ln_3_6 {
+  0%, 39.4643% { opacity: 0; }
+  39.9643%, 100% { opacity: 1; }
+}
+.ln-3-6 { animation: ln_3_6 28.0s linear infinite; }
+@keyframes ln_3_7 {
+  0%, 40.5357% { opacity: 0; }
+  41.0357%, 100% { opacity: 1; }
+}
+.ln-3-7 { animation: ln_3_7 28.0s linear infinite; }
+@keyframes ln_3_8 {
+  0%, 41.7857% { opacity: 0; }
+  42.2857%, 100% { opacity: 1; }
+}
+.ln-3-8 { animation: ln_3_8 28.0s linear infinite; }
+@keyframes ln_3_9 {
+  0%, 42.6786% { opacity: 0; }
+  43.1786%, 100% { opacity: 1; }
+}
+.ln-3-9 { animation: ln_3_9 28.0s linear infinite; }
+@keyframes ln_3_10 {
+  0%, 44.1071% { opacity: 0; }
+  44.6071%, 100% { opacity: 1; }
+}
+.ln-3-10 { animation: ln_3_10 28.0s linear infinite; }
+@keyframes window_4 {
+  0% { visibility: hidden; opacity: 0; }
+  57.1429% { visibility: visible; opacity: 1; }
+  75.0000%, 100% { visibility: hidden; opacity: 0; }
+}
+.beat-4, .cap-4 { animation: window_4 28.0s steps(1, end) infinite; }
+@keyframes ln_4_5 {
+  0%, 57.6786% { opacity: 0; }
+  58.1786%, 100% { opacity: 1; }
+}
+.ln-4-5 { animation: ln_4_5 28.0s linear infinite; }
+@keyframes ln_4_6 {
+  0%, 58.7500% { opacity: 0; }
+  59.2500%, 100% { opacity: 1; }
+}
+.ln-4-6 { animation: ln_4_6 28.0s linear infinite; }
+@keyframes ln_4_7 {
+  0%, 59.8214% { opacity: 0; }
+  60.3214%, 100% { opacity: 1; }
+}
+.ln-4-7 { animation: ln_4_7 28.0s linear infinite; }
+@keyframes ln_4_8 {
+  0%, 60.7143% { opacity: 0; }
+  61.2143%, 100% { opacity: 1; }
+}
+.ln-4-8 { animation: ln_4_8 28.0s linear infinite; }
+@keyframes ln_4_9 {
+  0%, 61.6071% { opacity: 0; }
+  62.1071%, 100% { opacity: 1; }
+}
+.ln-4-9 { animation: ln_4_9 28.0s linear infinite; }
+@keyframes ln_4_10 {
+  0%, 62.6786% { opacity: 0; }
+  63.1786%, 100% { opacity: 1; }
+}
+.ln-4-10 { animation: ln_4_10 28.0s linear infinite; }
+@keyframes ln_4_11 {
+  0%, 64.1071% { opacity: 0; }
+  64.6071%, 100% { opacity: 1; }
+}
+.ln-4-11 { animation: ln_4_11 28.0s linear infinite; }
+@keyframes window_5 {
+  0% { visibility: hidden; opacity: 0; }
+  75.0000%, 100% { visibility: visible; opacity: 1; }
+}
+.beat-5, .cap-5 { animation: window_5 28.0s steps(1, end) infinite; }
+@keyframes ln_5_9 {
+  0%, 75.7143% { opacity: 0; }
+  76.2143%, 100% { opacity: 1; }
+}
+.ln-5-9 { animation: ln_5_9 28.0s linear infinite; }
+@keyframes ln_5_10 {
+  0%, 77.6786% { opacity: 0; }
+  78.1786%, 100% { opacity: 1; }
+}
+.ln-5-10 { animation: ln_5_10 28.0s linear infinite; }
+@keyframes ln_5_11 {
+  0%, 79.8214% { opacity: 0; }
+  80.3214%, 100% { opacity: 1; }
+}
+.ln-5-11 { animation: ln_5_11 28.0s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .beat-1, .beat-2, .beat-3, .beat-4,
+  .cap-1, .cap-2, .cap-3, .cap-4, .cursor {
+    animation: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+  .beat-5, .beat-5 text, .cap-5, .pinned-disclaimer {
+    animation: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+  </style>
+  <!-- Terminal background & frame -->
+  <rect x="0" y="0" width="960" height="600" rx="14" fill="#0f172a" />
+  <rect x="1" y="1" width="958" height="598" rx="13" fill="none" stroke="#334155" stroke-width="2" />
+
+  <!-- Top window bar (no usernames or local paths) -->
+  <rect x="2" y="2" width="956" height="40" rx="12" fill="#1e293b" />
+  <rect x="2" y="28" width="956" height="14" fill="#1e293b" />
+  <circle cx="24" cy="22" r="6" fill="#ef4444" />
+  <circle cx="44" cy="22" r="6" fill="#f59e0b" />
+  <circle cx="64" cy="22" r="6" fill="#22c55e" />
+  <text x="480" y="27" text-anchor="middle" class="title-text">node scripts/demo.ts</text>
+
+  <!-- Pinned command & sample-data banner (visible throughout entire clip) -->
+  <rect x="2" y="42" width="956" height="78" fill="#131c31" />
+  <line x1="2" y1="120" x2="958" y2="120" stroke="#334155" stroke-width="1.5" />
+  <text x="32" y="72" class="mono" fill="#94a3b8" xml:space="preserve"><tspan fill="#38bdf8" font-weight="700">$</tspan> <tspan fill="#f8fafc" font-weight="600">node scripts/demo.ts</tspan></text>
+  <g class="pinned-disclaimer">
+    <rect x="20" y="84" width="920" height="28" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1" />
+    <text x="32" y="104" class="mono" fill="#fbbf24" font-weight="600" xml:space="preserve">Sample data only. No network, keys or AI models are used.</text>
+  </g>
+
+  <!-- Output beats (real unedited stdout lines from node scripts/demo.ts) -->
+  <g class="beat-1">
+      <rect x="32" y="136" width="11" height="20" rx="2" fill="#38bdf8" class="cursor" />
+  </g>
+  <g class="beat-2">
+      <text x="32" y="152" class="mono ln-2-0" fill="#38bdf8" font-weight="700" xml:space="preserve">1. A plain token</text>
+      <text x="32" y="181" class="mono ln-2-1" fill="#94a3b8" font-weight="400" xml:space="preserve">   [AI] Asking GPT-4o</text>
+      <text x="32" y="210" class="mono ln-2-2" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [GPT-4o] Risk bits: tax=false priv=false extCall=false bomb=false</text>
+      <text x="32" y="239" class="mono ln-2-3" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [GPT-4o] Reasoning: &quot;Sample answer: a plain token.&quot;</text>
+      <text x="32" y="268" class="mono ln-2-4" fill="#94a3b8" font-weight="400" xml:space="preserve">   [AI] Asking Llama-3</text>
+      <text x="32" y="297" class="mono ln-2-5" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [Llama-3] Risk bits: tax=false priv=false extCall=false bomb=false</text>
+      <text x="32" y="326" class="mono ln-2-6" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [Llama-3] Reasoning: &quot;Sample answer: a plain token.&quot;</text>
+      <text x="32" y="355" class="mono ln-2-7" fill="#4ade80" font-weight="700" xml:space="preserve">   Risk code 0: may trade once</text>
+  </g>
+  <g class="beat-3">
+      <text x="32" y="152" class="mono" fill="#38bdf8" font-weight="700" xml:space="preserve">1. A plain token</text>
+      <text x="32" y="181" class="mono" fill="#4ade80" font-weight="700" xml:space="preserve">   Risk code 0: may trade once</text>
+      <text x="32" y="239" class="mono ln-3-3" fill="#38bdf8" font-weight="700" xml:space="preserve">2. A token only its owner can sell; one model misses it</text>
+      <text x="32" y="268" class="mono ln-3-4" fill="#94a3b8" font-weight="400" xml:space="preserve">   [AI] Asking GPT-4o</text>
+      <text x="32" y="297" class="mono ln-3-5" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [GPT-4o] Risk bits: tax=false priv=false extCall=false bomb=false</text>
+      <text x="32" y="326" class="mono ln-3-6" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [GPT-4o] Reasoning: &quot;Sample answer: a plain token.&quot;</text>
+      <text x="32" y="355" class="mono ln-3-7" fill="#94a3b8" font-weight="400" xml:space="preserve">   [AI] Asking Llama-3</text>
+      <text x="32" y="384" class="mono ln-3-8" fill="#fbbf24" font-weight="600" xml:space="preserve">   [Llama-3] Risk bits: tax=false priv=true extCall=false bomb=false</text>
+      <text x="32" y="413" class="mono ln-3-9" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [Llama-3] Reasoning: &quot;Sample answer: only approved wallets can sell.&quot;</text>
+      <text x="32" y="442" class="mono ln-3-10" fill="#f87171" font-weight="700" xml:space="preserve">   Risk code 36: blocked (honeypot, privilegeEscalation)</text>
+  </g>
+  <g class="beat-4">
+      <text x="32" y="152" class="mono" fill="#38bdf8" font-weight="700" xml:space="preserve">1. A plain token</text>
+      <text x="32" y="181" class="mono" fill="#4ade80" font-weight="700" xml:space="preserve">   Risk code 0: may trade once</text>
+      <text x="32" y="210" class="mono" fill="#38bdf8" font-weight="700" xml:space="preserve">2. A token only its owner can sell; one model misses it</text>
+      <text x="32" y="239" class="mono" fill="#f87171" font-weight="700" xml:space="preserve">   Risk code 36: blocked (honeypot, privilegeEscalation)</text>
+      <text x="32" y="297" class="mono ln-4-5" fill="#38bdf8" font-weight="700" xml:space="preserve">3. The plain token again, but one model is down</text>
+      <text x="32" y="326" class="mono ln-4-6" fill="#94a3b8" font-weight="400" xml:space="preserve">   [AI] Asking GPT-4o</text>
+      <text x="32" y="355" class="mono ln-4-7" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [GPT-4o] Risk bits: tax=false priv=false extCall=false bomb=false</text>
+      <text x="32" y="384" class="mono ln-4-8" fill="#e2e8f0" font-weight="400" xml:space="preserve">   [GPT-4o] Reasoning: &quot;Sample answer: a plain token.&quot;</text>
+      <text x="32" y="413" class="mono ln-4-9" fill="#94a3b8" font-weight="400" xml:space="preserve">   [AI] Asking Llama-3</text>
+      <text x="32" y="442" class="mono ln-4-10" fill="#fbbf24" font-weight="600" xml:space="preserve">   [Llama-3] NO USABLE ANSWER: the trade will be blocked</text>
+      <text x="32" y="471" class="mono ln-4-11" fill="#f87171" font-weight="700" xml:space="preserve">   Risk code 256: blocked (checkIncomplete)</text>
+  </g>
+  <g class="beat-5">
+      <text x="32" y="152" class="mono" fill="#38bdf8" font-weight="700" xml:space="preserve">1. A plain token</text>
+      <text x="32" y="181" class="mono" fill="#4ade80" font-weight="700" xml:space="preserve">   Risk code 0: may trade once</text>
+      <text x="32" y="210" class="mono" fill="#38bdf8" font-weight="700" xml:space="preserve">2. A token only its owner can sell; one model misses it</text>
+      <text x="32" y="239" class="mono" fill="#fbbf24" font-weight="600" xml:space="preserve">   [Llama-3] Risk bits: tax=false priv=true extCall=false bomb=false</text>
+      <text x="32" y="268" class="mono" fill="#f87171" font-weight="700" xml:space="preserve">   Risk code 36: blocked (honeypot, privilegeEscalation)</text>
+      <text x="32" y="297" class="mono" fill="#38bdf8" font-weight="700" xml:space="preserve">3. The plain token again, but one model is down</text>
+      <text x="32" y="326" class="mono" fill="#fbbf24" font-weight="600" xml:space="preserve">   [Llama-3] NO USABLE ANSWER: the trade will be blocked</text>
+      <text x="32" y="355" class="mono" fill="#f87171" font-weight="700" xml:space="preserve">   Risk code 256: blocked (checkIncomplete)</text>
+      <text x="32" y="413" class="mono ln-5-9" fill="#38bdf8" font-weight="700" xml:space="preserve">4. The plain token with source too long to send whole</text>
+      <text x="32" y="442" class="mono ln-5-10" fill="#fbbf24" font-weight="600" xml:space="preserve">   [AI] REFUSED: source has 15271 chars, the limit is 15000</text>
+      <text x="32" y="471" class="mono ln-5-11" fill="#f87171" font-weight="700" xml:space="preserve">   Risk code 256: blocked (checkIncomplete)</text>
+  </g>
+
+  <!-- Bottom caption bar -->
+  <rect x="2" y="526" width="956" height="72" rx="12" fill="#1e293b" />
+  <rect x="2" y="526" width="956" height="14" fill="#1e293b" />
+  <line x1="2" y1="526" x2="958" y2="526" stroke="#38bdf8" stroke-width="2" />
+  <g class="cap-1">
+    <text x="480" y="567" text-anchor="middle" class="cap-text">Sample data. The safety rules are the real ones.</text>
+  </g>
+  <g class="cap-2">
+    <text x="480" y="567" text-anchor="middle" class="cap-text">A plain token: every check passes, so one trade is allowed.</text>
+  </g>
+  <g class="cap-3">
+    <text x="480" y="567" text-anchor="middle" class="cap-text">One AI model misses the trap. The other catches it. Blocked.</text>
+  </g>
+  <g class="cap-4">
+    <text x="480" y="567" text-anchor="middle" class="cap-text">One AI model is down. Blocked, to be safe.</text>
+  </g>
+  <g class="cap-5">
+    <text x="480" y="567" text-anchor="middle" class="cap-text">The code is too long to check in full. Blocked.</text>
+  </g>
+</svg>

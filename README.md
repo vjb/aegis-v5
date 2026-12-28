@@ -4,6 +4,8 @@ Aegis gives an AI trading agent a spending limit, and refuses each trade until t
 
 It is listed under [Top 12 Projects](https://chain.link/hackathon/winners/aegis-protocol-v5) in Chainlink's 2026 Convergence hackathon. The code has been reworked since then.
 
+<img src="docs/demo.svg" alt="Recording of the demo. A plain token may be traded once. Three other cases are blocked: a trap only one AI model spots, a check where one model is down, and source code too long to send." width="780">
+
 ## Try it
 
 You need [Node](https://nodejs.org) 22.18 or newer. There is nothing to install, and no key is used.
