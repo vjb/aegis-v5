@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.23;
 
-import "forge-std/Script.sol";
-import "../src/AegisModule.sol";
+import { console } from "forge-std/console.sol";
+import { Script } from "forge-std/Script.sol";
+import { AegisModule } from "../src/AegisModule.sol";
 
 /**
  * @title MockERC20
- * @notice Minimal ERC20 for Base Sepolia testing — no permissions, free minting.
+ * @notice Minimal ERC20 for Base Sepolia testing. Anyone can mint.
  */
 contract MockERC20 {
     string public name;
@@ -61,7 +62,7 @@ contract MockERC20 {
  * @notice Deploys MockBRETT, MockHoneypot, and AegisModule to Base Sepolia.
  *         Mints 1,000,000 of each token to the deployer.
  *
- * Usage:
+ * Usage (KEYSTONE_FORWARDER must be Chainlink's forwarder for the network, not your own wallet):
  *   forge script script/DeployMocks.s.sol:DeployMocks \
  *     --rpc-url $BASE_SEPOLIA_RPC_URL \
  *     --private-key $PRIVATE_KEY \
@@ -71,6 +72,7 @@ contract DeployMocks is Script {
     function run() external {
         uint256 deployerPk = vm.envUint("PRIVATE_KEY");
         address deployer = vm.addr(deployerPk);
+        address forwarder = vm.envAddress("KEYSTONE_FORWARDER");
 
         vm.startBroadcast(deployerPk);
 
@@ -82,8 +84,8 @@ contract DeployMocks is Script {
         mockBrett.mint(deployer, 1_000_000 ether);
         mockHoneypot.mint(deployer, 1_000_000 ether);
 
-        // Deploy AegisModule with deployer as the keystoneForwarder (for testing)
-        AegisModule aegisModule = new AegisModule(deployer);
+        // Reports are refused until the owner also calls setTrustedWorkflow.
+        AegisModule aegisModule = new AegisModule(forwarder);
 
         vm.stopBroadcast();
 

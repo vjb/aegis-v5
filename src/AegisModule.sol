@@ -2,127 +2,105 @@
 pragma solidity ^0.8.23;
 
 import { IERC7579Module } from "./interfaces/IERC7579Module.sol";
-
-/**
- * @title AegisModule V5 — ERC-7579 AI Security Firewall Executor
- * @notice An ERC-7579 Type-2 Executor Module that installs onto a Smart Account
- *         (e.g., Safe) and acts as a zero-custody AI security gateway.
- *         On Base Sepolia, swaps are simulated (emit SwapExecuted).
- *         On mainnet, the commented-out Uniswap V3 code can be enabled.
- *
- *         Architecture:
- *           AI Agent (subscribed wallet) → requestAudit(token)
- *             → emits AuditRequested → Chainlink CRE DON audits token
- *             → onReport(tradeId, 0) → clears token
- *             → triggerSwap(token, amount) → swap executes (simulated on testnet)
- *             → SwapExecuted event emitted
- *
- *         Multi-agent: Owner subscribes multiple AI agents with individual ETH budgets.
- *         Each agent is independently allowlisted and budget-capped.
- *
- * @dev Base Sepolia: mock swap (no DEX liquidity). Mainnet: Uniswap V3 multi-fee-tier.
- *      Commented-out production code preserved below triggerSwap().
- */
-
-// ─── Interfaces
-// ───────────────────────────────────────────────────────────────
+import { IERC165, IReceiver } from "./interfaces/IReceiver.sol";
 
 interface IERC20 {
-    function balanceOf(address account) external view returns (uint256);
     function transfer(address to, uint256 amount) external returns (bool);
 }
 
-/// @dev Uniswap V3 SwapRouter02 interface (for production mainnet swap code)
-interface IV3SwapRouter {
-    struct ExactInputSingleParams {
-        address tokenIn;
-        address tokenOut;
-        uint24 fee;
-        address recipient;
-        uint256 amountIn;
-        uint256 amountOutMinimum;
-        uint160 sqrtPriceLimitX96;
-    }
-    function exactInputSingle(ExactInputSingleParams calldata params)
-        external
-        payable
-        returns (uint256 amountOut);
-}
-
-// ─── AegisModule
-// ─────────────────────────────────────────────────────────────
-
-contract AegisModule is IERC7579Module {
+/**
+ * @title AegisModule
+ * @notice Gives each trading agent a spending limit and refuses a trade until the token has been
+ *         checked for that agent.
+ *
+ *         1. An agent calls `requestAudit(token)`.
+ *         2. The checker reports a 16-bit risk code for that request.
+ *         3. If no blocked bit is set, that agent may make one trade in that token.
+ *
+ * @dev This contract holds the trading funds itself. It never spends from a Safe, and the swap is
+ *      simulated: the budget goes down and an event is emitted, but no tokens are bought.
+ *      An "agent" is whichever address calls. Several keys acting through one Safe look like one
+ *      agent and share one budget.
+ */
+contract AegisModule is IERC7579Module, IReceiver {
     /// ERC-7579 module type for executors.
     uint256 internal constant TYPE_EXECUTOR = 2;
 
-    // ─── Base Mainnet Constants
-    // ────────────────────────────────────────
-    address public constant SWAP_ROUTER = 0x2626664c2603336E57B271c5C0b26F421741e481;
-    address public constant WETH = 0x4200000000000000000000000000000000000006;
+    /// Set by the checker when it could not finish. Blocks the trade whatever `riskMask` says.
+    uint16 public constant RISK_CHECK_INCOMPLETE = 1 << 8;
 
-    // ─── Ownership
-    // ────────────────────────────────────────────────────
+    struct TradeRequest {
+        address agent;
+        address token;
+    }
+
     address public owner;
 
-    // ─── Multi-Agent Budget Tracking
-    // ──────────────────────────────────
-    mapping(address => uint256) public agentAllowances;
-
-    // ─── Trade Request State
-    // ──────────────────────────────────────────
-    struct TradeRequest {
-        address targetToken;
-        bool exists;
-    }
-    mapping(uint256 => TradeRequest) public tradeRequests;
-    uint256 public nextTradeId;
-
-    // ─── Clearance State (one-shot per audit cycle)
-    // ───────────────────
-    mapping(address => bool) public isApproved;
-
-    // ─── Access Control
-    // ───────────────────────────────────────────────
-    /// The Chainlink KeystoneForwarder — ONLY address permitted to call onReport().
+    /// The only address that may deliver Chainlink reports.
     address public immutable keystoneForwarder;
 
-    // ─── Firewall Config
-    // ──────────────────────────────────────────────
-    string public firewallConfig =
-        '{"maxTax":5,"blockProxies":true,"strictLogic":true,"blockHoneypots":true}';
+    /// The only workflow whose reports are accepted. Zero means none are: the forwarder is shared,
+    /// so checking the caller alone would let anybody's workflow approve a token.
+    bytes32 public trustedWorkflowId;
 
-    // ─── Events
-    // ───────────────────────────────────────────────────────
+    /// Risk bits that block a trade. Everything is blocked by default, including unused bits.
+    uint16 public riskMask = type(uint16).max;
+
+    /// Settings passed to the checker with each request, as JSON.
+    string public firewallConfig = '{"maxTax":5}';
+
+    /// Remaining budget in wei. Zero means not subscribed.
+    mapping(address agent => uint256) public agentAllowances;
+
+    /// Requests waiting for a report. Trade ids start at 1.
+    mapping(uint256 tradeId => TradeRequest) public tradeRequests;
+    uint256 public nextTradeId = 1;
+
+    /// Only the newest request for an agent and token can be used to trade.
+    mapping(address agent => mapping(address token => uint256 tradeId)) public latestTrade;
+    mapping(uint256 tradeId => bool) public isCleared;
+
     event AuditRequested(
         uint256 indexed tradeId,
         address indexed user,
         address indexed targetToken,
         string firewallConfig
     );
-    event ClearanceUpdated(address indexed token, bool approved);
-    event ClearanceDenied(address indexed token, uint256 riskScore);
-    event SwapExecuted(address indexed targetToken, uint256 amountIn, uint256 amountOut);
-    event AgentSubscribed(address indexed agent, uint256 allowance);
+    event ClearanceUpdated(
+        uint256 indexed tradeId,
+        address indexed agent,
+        address indexed token,
+        uint256 riskCode,
+        bool approved
+    );
+    event SwapSimulated(
+        uint256 indexed tradeId,
+        address indexed agent,
+        address indexed token,
+        uint256 amountIn,
+        uint256 simulatedAmountOut
+    );
+    event AgentSubscribed(address indexed agent, uint256 budget);
     event AgentRevoked(address indexed agent);
+    event RiskMaskUpdated(uint16 mask);
+    event FirewallConfigUpdated(string config);
+    event TrustedWorkflowUpdated(bytes32 workflowId);
     event TreasuryDeposit(address indexed from, uint256 amount);
     event TreasuryWithdrawal(address indexed to, uint256 amount);
 
-    // ─── Errors
-    // ───────────────────────────────────────────────────────
     error NotKeystoneForwarder();
+    error UntrustedWorkflow();
     error NoPendingRequest();
     error TokenNotCleared();
-    error InvalidToken();
+    error InvalidAddress();
     error NotAuthorized();
     error NotOwner();
     error InsufficientBudget();
     error InsufficientTreasury();
-    error AllSwapsFailed();
     error ZeroSlippageNotAllowed();
+    error NothingDeposited();
+    error TransferFailed();
 
-    // ─── Modifiers
-    // ────────────────────────────────────────────────────
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
         _;
@@ -133,219 +111,159 @@ contract AegisModule is IERC7579Module {
         _;
     }
 
-    // ─── Constructor
-    // ──────────────────────────────────────────────────
     constructor(address _keystoneForwarder) {
         keystoneForwarder = _keystoneForwarder;
         owner = msg.sender;
     }
 
-    /// @notice Accept ETH deposits into the module treasury
-    receive() external payable { }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    //  ERC-7579 MODULE LIFECYCLE
-    // ═══════════════════════════════════════════════════════════════════════
-
-    function onInstall(
-        bytes calldata /*data*/
-    )
-        external
-        override
-    { }
-    function onUninstall(
-        bytes calldata /*data*/
-    )
-        external
-        override
-    { }
-
-    function isInitialized(
-        address /*smartAccount*/
-    )
-        external
-        pure
-        returns (bool)
-    {
-        return true;
-    }
-
-    function isModuleType(uint256 typeID) external pure override returns (bool) {
-        return typeID == TYPE_EXECUTOR;
-    }
-
-    function name() external pure returns (string memory) {
-        return "AegisModule";
-    }
-
-    function version() external pure returns (string memory) {
-        return "4.0.0";
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    //  TREASURY MANAGEMENT
-    // ═══════════════════════════════════════════════════════════════════════
-
-    /// @notice Owner deposits ETH into the module treasury
-    function depositETH() external payable {
-        require(msg.value > 0, "Must send ETH");
+    receive() external payable {
         emit TreasuryDeposit(msg.sender, msg.value);
     }
 
-    /// @notice Owner subscribes an AI agent with an ETH spending budget
-    function subscribeAgent(address _agent, uint256 _budget) external onlyOwner {
-        require(_agent != address(0), "Invalid agent");
-        agentAllowances[_agent] = _budget;
-        emit AgentSubscribed(_agent, _budget);
+    // ─── ERC-7579 ────────────────────────────────────────────────────────────
+
+    /// @dev Installing changes nothing. In particular it must never change the owner: anyone can
+    ///      call this.
+    function onInstall(bytes calldata) external { }
+
+    function onUninstall(bytes calldata) external { }
+
+    function isModuleType(uint256 typeId) external pure returns (bool) {
+        return typeId == TYPE_EXECUTOR;
     }
 
-    /// @notice Owner revokes an agent's authority and zeroes its budget
-    function revokeAgent(address _agent) external onlyOwner {
-        agentAllowances[_agent] = 0;
-        emit AgentRevoked(_agent);
+    // ─── Owner ───────────────────────────────────────────────────────────────
+
+    function depositETH() external payable {
+        if (msg.value == 0) revert NothingDeposited();
+        emit TreasuryDeposit(msg.sender, msg.value);
     }
 
-    /// @notice Owner updates the vault-level firewall policy
-    function setFirewallConfig(string calldata _config) external onlyOwner {
-        firewallConfig = _config;
+    function subscribeAgent(address agent, uint256 budget) external onlyOwner {
+        if (agent == address(0)) revert InvalidAddress();
+        agentAllowances[agent] = budget;
+        emit AgentSubscribed(agent, budget);
     }
 
-    /// @notice Owner withdraws ETH from the treasury
-    function withdrawETH(uint256 _amount) external onlyOwner {
-        require(address(this).balance >= _amount, "Insufficient balance");
-        (bool sent,) = payable(owner).call{ value: _amount }("");
-        require(sent, "Transfer failed");
-        emit TreasuryWithdrawal(owner, _amount);
+    function revokeAgent(address agent) external onlyOwner {
+        agentAllowances[agent] = 0;
+        emit AgentRevoked(agent);
     }
 
-    /// @notice Owner withdraws purchased ERC20 tokens from the treasury
-    function withdrawERC20(address _token, uint256 _amount) external onlyOwner {
-        require(IERC20(_token).balanceOf(address(this)) >= _amount, "Insufficient ERC20");
-        require(IERC20(_token).transfer(owner, _amount), "Transfer failed");
+    function setRiskMask(uint16 mask) external onlyOwner {
+        riskMask = mask;
+        emit RiskMaskUpdated(mask);
+    }
+
+    function setFirewallConfig(string calldata config) external onlyOwner {
+        firewallConfig = config;
+        emit FirewallConfigUpdated(config);
+    }
+
+    function setTrustedWorkflow(bytes32 workflowId) external onlyOwner {
+        trustedWorkflowId = workflowId;
+        emit TrustedWorkflowUpdated(workflowId);
+    }
+
+    function withdrawETH(uint256 amount) external onlyOwner {
+        if (address(this).balance < amount) revert InsufficientTreasury();
+        emit TreasuryWithdrawal(owner, amount);
+        (bool sent,) = payable(owner).call{ value: amount }("");
+        if (!sent) revert TransferFailed();
+    }
+
+    function withdrawERC20(address token, uint256 amount) external onlyOwner {
+        if (!IERC20(token).transfer(owner, amount)) revert TransferFailed();
     }
 
     function getTreasuryBalance() external view returns (uint256) {
         return address(this).balance;
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    //  STEP 1 — SUBMIT TRADE INTENT
-    // ═══════════════════════════════════════════════════════════════════════
+    // ─── Step 1: ask ─────────────────────────────────────────────────────────
 
-    /**
-     * @notice The AI Agent submits a trade intent for a target token.
-     *         The vault's owner-set firewallConfig is emitted so the CRE DON can apply it.
-     * @param _token The ERC-20 token the agent wants to buy.
-     * @return tradeId The ID of this audit request.
-     */
-    function requestAudit(address _token) external onlyOwnerOrAgent returns (uint256 tradeId) {
-        if (_token == address(0)) revert InvalidToken();
+    /// @notice Ask for a token to be checked. Cancels the caller's earlier approval for it.
+    function requestAudit(address token) external onlyOwnerOrAgent returns (uint256 tradeId) {
+        if (token == address(0)) revert InvalidAddress();
 
         tradeId = nextTradeId++;
-        tradeRequests[tradeId] = TradeRequest({ targetToken: _token, exists: true });
+        tradeRequests[tradeId] = TradeRequest({ agent: msg.sender, token: token });
+        latestTrade[msg.sender][token] = tradeId;
 
-        emit AuditRequested(tradeId, msg.sender, _token, firewallConfig);
+        emit AuditRequested(tradeId, msg.sender, token, firewallConfig);
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    //  STEP 2 — ORACLE REPORT CALLBACK
-    // ═══════════════════════════════════════════════════════════════════════
+    // ─── Step 2: report ──────────────────────────────────────────────────────
 
-    /**
-     * @notice Called by the Chainlink KeystoneForwarder when the CRE DON has rendered
-     *         its verdict. A riskScore of 0 means the token is CLEARED.
-     */
-    function onReport(uint256 tradeId, uint256 riskScore) external {
+    /// @notice Called by Chainlink's forwarder.
+    /// @param metadata Packed workflow id (32 bytes), workflow name (10), workflow owner (20),
+    ///        and in production a two-byte report id.
+    /// @param report ABI-encoded `(uint256 tradeId, uint256 riskCode)`.
+    function onReport(bytes calldata metadata, bytes calldata report) external {
         if (msg.sender != keystoneForwarder) revert NotKeystoneForwarder();
-        _processReport(tradeId, riskScore);
+        if (
+            trustedWorkflowId == bytes32(0) || metadata.length < 62
+                || bytes32(metadata[:32]) != trustedWorkflowId
+        ) revert UntrustedWorkflow();
+
+        (uint256 tradeId, uint256 riskCode) = abi.decode(report, (uint256, uint256));
+        _processReport(tradeId, riskCode);
     }
 
-    /**
-     * @notice Owner-accessible override for demos and local testing.
-     *         Simulates the oracle callback without requiring the real KeystoneForwarder.
-     */
-    function onReportDirect(uint256 tradeId, uint256 riskScore) external {
-        if (msg.sender != keystoneForwarder && msg.sender != owner) revert NotAuthorized();
-        _processReport(tradeId, riskScore);
+    /// @notice The owner delivers the checker's result by hand. The demo uses this path, and it
+    ///         means the owner is trusted to pass on the real result.
+    function onReportDirect(uint256 tradeId, uint256 riskCode) external onlyOwner {
+        _processReport(tradeId, riskCode);
     }
 
-    function _processReport(uint256 tradeId, uint256 riskScore) internal {
-        TradeRequest memory req = tradeRequests[tradeId];
-        if (!req.exists) revert NoPendingRequest();
-
-        delete tradeRequests[tradeId]; // Prevent replay
-
-        if (riskScore == 0) {
-            isApproved[req.targetToken] = true;
-            emit ClearanceUpdated(req.targetToken, true);
-        } else {
-            emit ClearanceDenied(req.targetToken, riskScore);
-        }
+    function supportsInterface(bytes4 interfaceId) external pure returns (bool) {
+        return interfaceId == type(IReceiver).interfaceId
+            || interfaceId == type(IERC165).interfaceId;
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    //  STEP 3 — AUDITED SWAP (simulated on Base Sepolia)
-    // ═══════════════════════════════════════════════════════════════════════
+    function _processReport(uint256 tradeId, uint256 riskCode) internal {
+        TradeRequest memory request = tradeRequests[tradeId];
+        if (request.agent == address(0)) revert NoPendingRequest();
 
-    /**
-     * @notice Called by an AI Agent to execute a swap from the treasury.
-     *         Requires prior clearance from the CRE oracle (isApproved[token] == true).
-     *         On Base Sepolia this is simulated (no DEX liquidity).
-     *         On mainnet, uncomment the Uniswap V3 code below.
-     *
-     * @param _token The target token (must be cleared by oracle)
-     * @param _amountIn ETH amount in wei to spend from the treasury
-     * @param _amountOutMinimum Minimum tokens to receive (slippage protection)
-     */
-    function triggerSwap(address _token, uint256 _amountIn, uint256 _amountOutMinimum) external {
-        // ── Guards
-        // ──────────────────────────────────────────────────────────
-        if (agentAllowances[msg.sender] < _amountIn && msg.sender != owner) {
-            revert InsufficientBudget();
-        }
-        if (!isApproved[_token]) revert TokenNotCleared();
-        if (address(this).balance < _amountIn) revert InsufficientTreasury();
-        if (_amountOutMinimum == 0) revert ZeroSlippageNotAllowed();
+        delete tradeRequests[tradeId]; // a report can be used once
 
-        // ── Deduct budget BEFORE external call (CEI)
-        // ───────────────────────
-        if (msg.sender != owner) {
-            agentAllowances[msg.sender] -= _amountIn;
-        }
+        // The full 256 bits are checked, so a code too big for the mask is refused, not cut down.
+        bool approved = riskCode <= type(uint16).max
+            && (riskCode & (uint256(riskMask) | RISK_CHECK_INCOMPLETE)) == 0;
+        if (approved) isCleared[tradeId] = true;
 
-        // ── Reset clearance BEFORE external call (anti-replay + CEI) ───────
-        isApproved[_token] = false;
-
-        // ── MOCK SWAP (Base Sepolia — no real Uniswap liquidity)
-        // ─────────────
-        // In production, this would be the real Uniswap V3 multi-fee-tier swap.
-        // For testnet demo, we just emit the event and succeed.
-        //
-        // ORIGINAL UNISWAP CODE (uncomment for mainnet/forked environments):
-        // uint24[3] memory feeTiers = [uint24(3000), uint24(500), uint24(10000)];
-        // for (uint256 i = 0; i < feeTiers.length; i++) {
-        //     IV3SwapRouter.ExactInputSingleParams memory params = ...;
-        //     try IV3SwapRouter(SWAP_ROUTER).exactInputSingle{value: _amountIn}(params)
-        //         returns (uint256 amountOut) {
-        //         emit SwapExecuted(_token, _amountIn, amountOut);
-        //         return;
-        //     } catch {}
-        // }
-        // revert AllSwapsFailed();
-
-        // Mock: just emit the event with a fake output amount (1:1000 ratio)
-        uint256 mockAmountOut = _amountIn * 1000;
-        emit SwapExecuted(_token, _amountIn, mockAmountOut);
+        emit ClearanceUpdated(tradeId, request.agent, request.token, riskCode, approved);
     }
 
-    // ─── View helpers
-    // ─────────────────────────────────────────────────────
-    function getTradeRequest(uint256 tradeId)
+    // ─── Step 3: trade ───────────────────────────────────────────────────────
+
+    function isApproved(address agent, address token) public view returns (bool) {
+        return isCleared[latestTrade[agent][token]];
+    }
+
+    /// @notice Make one simulated trade. The owner needs a check too, but has no budget limit.
+    function triggerSwap(address token, uint256 amountIn, uint256 amountOutMinimum)
         external
-        view
-        returns (address targetToken, bool exists)
+        onlyOwnerOrAgent
     {
-        TradeRequest memory r = tradeRequests[tradeId];
-        return (r.targetToken, r.exists);
+        if (!isApproved(msg.sender, token)) revert TokenNotCleared();
+        if (address(this).balance < amountIn) revert InsufficientTreasury();
+        if (amountOutMinimum == 0) revert ZeroSlippageNotAllowed();
+
+        if (msg.sender != owner) {
+            if (agentAllowances[msg.sender] < amountIn) revert InsufficientBudget();
+            agentAllowances[msg.sender] -= amountIn;
+        }
+
+        uint256 tradeId = latestTrade[msg.sender][token];
+        isCleared[tradeId] = false; // one check, one trade
+
+        // No exchange is called. The 1:1000 rate is made up.
+        emit SwapSimulated(tradeId, msg.sender, token, amountIn, amountIn * 1000);
+    }
+
+    function getTradeRequest(uint256 tradeId) external view returns (address token, bool exists) {
+        TradeRequest memory request = tradeRequests[tradeId];
+        return (request.token, request.agent != address(0));
     }
 }
