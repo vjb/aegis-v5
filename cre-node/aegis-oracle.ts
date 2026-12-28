@@ -20,7 +20,8 @@ import {
     type EVMLog,
     type Runtime,
 } from "@chainlink/cre-sdk";
-import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters } from "viem";
+import { encodeAbiParameters, parseAbiParameters } from "viem";
+import { AUDIT_REQUESTED_TOPIC, decodeAuditRequested } from "./event";
 import {
     goPlusRisk,
     oneLine,
@@ -185,11 +186,10 @@ const checkSource = (runtime: Runtime<Config>, token: string, maxTax: number): n
 };
 
 const onAuditRequested = (runtime: Runtime<Config>, log: EVMLog): string => {
-    // AuditRequested(uint256 indexed tradeId, address indexed user, address indexed targetToken, string)
-    if (log.topics.length < 4) throw new Error("Not an AuditRequested event");
-    const tradeId = BigInt(bytesToHex(log.topics[1]));
-    const token = `0x${bytesToHex(log.topics[3]).slice(-40).toLowerCase()}`;
-    const [firewallConfig] = decodeAbiParameters(parseAbiParameters("string"), bytesToHex(log.data));
+    const { tradeId, token, firewallConfig } = decodeAuditRequested({
+        topics: log.topics.map(bytesToHex),
+        data: bytesToHex(log.data),
+    });
 
     runtime.log(`Checking ${token}`);
     const tokenRisk = checkGoPlus(runtime, token);
@@ -234,7 +234,15 @@ const evmClient = (config: Config): EVMClient => {
 
 const initWorkflow = (config: Config) => [
     handler(
-        evmClient(config).logTrigger({ addresses: [hexToBase64(config.vaultAddress)] }),
+        evmClient(config).logTrigger({
+            addresses: [hexToBase64(config.vaultAddress)],
+            topics: [
+                { values: [hexToBase64(AUDIT_REQUESTED_TOPIC)] },
+                { values: [] },
+                { values: [] },
+                { values: [] },
+            ],
+        }),
         onAuditRequested,
     ),
 ];
