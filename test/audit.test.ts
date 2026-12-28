@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeLine, readRiskCode, runAudit, type AuditEvent, type Chain, type RunChecker } from "../aegis-frontend/lib/audit.ts";
 import { toLogEntries } from "../aegis-frontend/lib/log.ts";
-import { checkLocalPost } from "../aegis-frontend/lib/module.ts";
+import { checkLocalPost, findAuditRequested, MODULE_ABI } from "../aegis-frontend/lib/module.ts";
+import { encodeAbiParameters, encodeEventTopics, parseAbiParameters, type Hex } from "viem";
 import { findToken, TOKENS } from "../aegis-frontend/lib/tokens.ts";
 import { RISK_BITS } from "../aegis-frontend/lib/risks.ts";
 import { RISK } from "../cre-node/risk.ts";
@@ -31,7 +32,7 @@ async function check(runChecker: RunChecker, chain: Partial<Chain> = {}) {
     return { verdict, written };
 }
 
-const prints = (lines: string[], exitCode: number | null = 0): RunChecker => async (_tx, onLine) => {
+const prints = (lines: string[], exitCode: number | null = 0): RunChecker => async (_tx, _eventIndex, onLine) => {
     lines.forEach(onLine);
     return exitCode;
 };
@@ -220,4 +221,57 @@ test("POST routes allow the local dashboard and refuse foreign origins, hosts an
         )?.status,
         415,
     );
+});
+
+test("finds AuditRequested's 0-based position in receipt logs and passes it to the checker", async () => {
+    const moduleAddress = "0x2222222222222222222222222222222222222222";
+    const otherAddress = "0x3333333333333333333333333333333333333333";
+    const user = "0x1111111111111111111111111111111111111111";
+    const token = TOKENS[0].address;
+    const onlyHex = (topics: unknown[]): [Hex, ...Hex[]] =>
+        topics.filter((topic): topic is Hex => typeof topic === "string") as [Hex, ...Hex[]];
+
+    const auditTopics = onlyHex(
+        encodeEventTopics({
+            abi: MODULE_ABI,
+            eventName: "AuditRequested",
+            args: { tradeId: 9n, user, targetToken: token },
+        }),
+    );
+    const auditData = encodeAbiParameters(parseAbiParameters("string"), ['{"maxTax":5}']);
+
+    const clearanceTopics = onlyHex(
+        encodeEventTopics({
+            abi: MODULE_ABI,
+            eventName: "ClearanceUpdated",
+            args: { tradeId: 8n, agent: user, token },
+        }),
+    );
+    const clearanceData = encodeAbiParameters(parseAbiParameters("uint256, bool"), [0n, true]);
+
+    const logs = [
+        // EntryPoint / foreign log at index 0 (even with AuditRequested shape on wrong contract!)
+        { address: otherAddress, topics: auditTopics, data: auditData, logIndex: 45 },
+        // Another module event at index 1
+        { address: moduleAddress, topics: clearanceTopics, data: clearanceData, logIndex: 46 },
+        // Real AuditRequested on module at receipt position 2 (block logIndex 47)
+        { address: moduleAddress, topics: auditTopics, data: auditData, logIndex: 47 },
+    ];
+
+    assert.deepEqual(findAuditRequested(logs, moduleAddress), { tradeId: 9n, eventIndex: 2 });
+    assert.equal(findAuditRequested([logs[0]], moduleAddress), null);
+
+    let seenIndex = -1;
+    const { verdict } = await check(
+        async (_tx, eventIndex, onLine) => {
+            seenIndex = eventIndex;
+            onLine(log("Final Risk Code: 0"));
+            return 0;
+        },
+        {
+            requestAudit: async () => ({ hash: "0xrequest", tradeId: 9n, eventIndex: 2 }),
+        },
+    );
+    assert.equal(seenIndex, 2);
+    assert.equal(verdict.status, "APPROVED");
 });

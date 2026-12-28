@@ -25,13 +25,13 @@ export type AuditEvent =
     | { type: 'verdict'; verdict: Verdict };
 
 export type Chain = {
-    requestAudit(): Promise<{ hash: string; tradeId: bigint | null }>;
+    requestAudit(): Promise<{ hash: string; tradeId: bigint | null; eventIndex?: number }>;
     /** `approved` comes from the contract's own event, or is null if there was none. */
     report(tradeId: bigint, riskCode: number): Promise<{ hash: string; approved: boolean | null }>;
 };
 
 /** Runs the checker for one request, passes on each output line, and returns the exit code. */
-export type RunChecker = (requestTx: string, onLine: (line: string) => void) => Promise<number | null>;
+export type RunChecker = (requestTx: string, eventIndex: number, onLine: (line: string) => void) => Promise<number | null>;
 
 const LOG_LINE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z \[USER LOG\] (.*)$/;
 const RISK_LINE = /^Final Risk Code: (\d{1,5})$/;
@@ -102,13 +102,13 @@ export async function runAudit(options: {
         step('request', 'The request was not recorded', 'error');
         return finish({ status: 'ERROR', riskCode: null, reason: 'The check did not start.' });
     }
-    const { hash: requestTx, tradeId } = request;
+    const { hash: requestTx, tradeId, eventIndex = 0 } = request;
     step('request', `Request ${tradeId} recorded`, 'done');
 
     step('checker', 'Running the checker', 'running');
     const lines: string[] = [];
     // A rejection means Docker is missing or could not start: the same as a failed run.
-    const exitCode = await runChecker(requestTx, (line) => {
+    const exitCode = await runChecker(requestTx, eventIndex, (line) => {
         lines.push(line);
         const event = describeLine(line);
         if (event) emit(event);

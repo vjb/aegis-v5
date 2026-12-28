@@ -2,7 +2,7 @@
 
 This uses Base Sepolia, a test network. Use a new wallet that has never held real money.
 
-1. Copy `.env.example` to `.env` and fill it in. You need keys for Etherscan, OpenAI and Groq, and some Base Sepolia test ETH.
+1. Copy `.env.example` to `.env` and fill it in. Set `PRIVATE_KEY`, `KEYSTONE_FORWARDER` (Chainlink's forwarder address for Base Sepolia, read when deploying below) and keys for Etherscan, OpenAI and Groq, and fund the wallet with some Base Sepolia test ETH.
 2. Deploy the contract:
 
    ```sh
@@ -48,11 +48,11 @@ node scripts/trigger_swap.ts <token address> <amount in wei> 1
 The dashboard only runs checks for the owner, so between the two agent commands you run the checker on the first transaction yourself, and pass on the risk code it prints:
 
 ```sh
-docker exec aegis-oracle-node cre workflow simulate . --target base-sepolia --evm-tx-hash <transaction> --trigger-index 0 --evm-event-index 0 --non-interactive
+docker exec aegis-oracle-node cre workflow simulate . --target base-sepolia --evm-tx-hash <transaction> --trigger-index 0 --evm-event-index <event index> --non-interactive
 cast send <module address> "onReportDirect(uint256,uint256)" <trade id> <risk code> --rpc-url https://sepolia.base.org --interactive
 ```
 
-The trade id is the first indexed value of the `AuditRequested` event in that transaction.
+`<event index>` is `AuditRequested`'s 0-based position in that transaction's logs (`0` is the first event in the transaction, `1` is the second, and so on; a session-key UserOp emits `EntryPoint` events before `AuditRequested`, so check the transaction's `Logs` tab on BaseScan or `cast receipt <transaction>`). The trade id is the first indexed value of that `AuditRequested` event.
 
 ## Delivering results through Chainlink
 
