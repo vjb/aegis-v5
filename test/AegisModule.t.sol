@@ -63,7 +63,7 @@ contract AegisModuleTest is Test {
         return abi.encodePacked(workflowId, bytes10("aegis"), address(0xA11CE), bytes2(0x0001));
     }
 
-    // ─── Asking ──────────────────────────────────────────────────────────────
+    // --- Asking ---
 
     function test_requestAudit_recordsAgentAndToken() public {
         vm.expectEmit(address(module));
@@ -81,7 +81,7 @@ contract AegisModuleTest is Test {
         module.requestAudit(token);
     }
 
-    // ─── Budget ──────────────────────────────────────────────────────────────
+    // --- Budget ---
 
     function test_swap_spendsBudgetAndUsesUpApproval() public {
         uint256 id = _request(agent1, token);
@@ -151,7 +151,7 @@ contract AegisModuleTest is Test {
         assertEq(module.agentAllowances(address(account)), 0.4 ether, "the account paid for both");
     }
 
-    // ─── Approval belongs to one agent, token and trade ──────────────────────
+    // --- Approval belongs to one agent, token and trade ---
 
     function test_approval_cannotBeUsedByAnotherAgent() public {
         module.onReportDirect(_request(agent1, token), 0);
@@ -188,7 +188,7 @@ contract AegisModuleTest is Test {
         assertFalse(module.isApproved(agent1, token));
     }
 
-    // ─── Risk mask ───────────────────────────────────────────────────────────
+    // --- Risk mask ---
 
     function test_riskMask_blocksEveryBitByDefault() public {
         for (uint256 bit = 0; bit < 16; bit++) {
@@ -218,7 +218,7 @@ contract AegisModuleTest is Test {
         assertFalse(module.isApproved(agent1, token));
     }
 
-    // ─── Chainlink callback ──────────────────────────────────────────────────
+    // --- Chainlink callback ---
 
     function test_onReport_readsTheSecondArgument() public {
         uint256 id = _request(agent1, token);
@@ -269,7 +269,7 @@ contract AegisModuleTest is Test {
         module.onReport(_metadata(WORKFLOW_ID), report);
     }
 
-    // ─── Ownership ───────────────────────────────────────────────────────────
+    // --- Ownership ---
 
     function test_ownerOnlyFunctionsRefuseOthers() public {
         uint256 id = _request(agent1, token);

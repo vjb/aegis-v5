@@ -120,7 +120,7 @@ contract AegisModule is IERC7579Module, IReceiver {
         emit TreasuryDeposit(msg.sender, msg.value);
     }
 
-    // ─── ERC-7579 ────────────────────────────────────────────────────────────
+    // --- ERC-7579 ---
 
     /// @dev Installing changes nothing. In particular it must never change the owner: anyone can
     ///      call this.
@@ -132,7 +132,7 @@ contract AegisModule is IERC7579Module, IReceiver {
         return typeId == TYPE_EXECUTOR;
     }
 
-    // ─── Owner ───────────────────────────────────────────────────────────────
+    // --- Owner ---
 
     function depositETH() external payable {
         if (msg.value == 0) revert NothingDeposited();
@@ -180,7 +180,7 @@ contract AegisModule is IERC7579Module, IReceiver {
         return address(this).balance;
     }
 
-    // ─── Step 1: ask ─────────────────────────────────────────────────────────
+    // --- Step 1: ask ---
 
     /// @notice Ask for a token to be checked. Cancels the caller's earlier approval for it.
     function requestAudit(address token) external onlyOwnerOrAgent returns (uint256 tradeId) {
@@ -193,7 +193,7 @@ contract AegisModule is IERC7579Module, IReceiver {
         emit AuditRequested(tradeId, msg.sender, token, firewallConfig);
     }
 
-    // ─── Step 2: report ──────────────────────────────────────────────────────
+    // --- Step 2: report ---
 
     /// @notice Called by Chainlink's forwarder.
     /// @param metadata Packed workflow id (32 bytes), workflow name (10), workflow owner (20),
@@ -217,8 +217,8 @@ contract AegisModule is IERC7579Module, IReceiver {
     }
 
     function supportsInterface(bytes4 interfaceId) external pure returns (bool) {
-        return interfaceId == type(IReceiver).interfaceId
-            || interfaceId == type(IERC165).interfaceId;
+        return
+            interfaceId == type(IReceiver).interfaceId || interfaceId == type(IERC165).interfaceId;
     }
 
     function _processReport(uint256 tradeId, uint256 riskCode) internal {
@@ -235,14 +235,18 @@ contract AegisModule is IERC7579Module, IReceiver {
         emit ClearanceUpdated(tradeId, request.agent, request.token, riskCode, approved);
     }
 
-    // ─── Step 3: trade ───────────────────────────────────────────────────────
+    // --- Step 3: trade ---
 
     function isApproved(address agent, address token) public view returns (bool) {
         return isCleared[latestTrade[agent][token]];
     }
 
     /// @notice Make one simulated trade. The owner needs a check too, but has no budget limit.
-    function triggerSwap(address token, uint256 amountIn, uint256 amountOutMinimum)
+    function triggerSwap(
+        address token,
+        uint256 amountIn,
+        uint256 amountOutMinimum
+    )
         external
         onlyOwnerOrAgent
     {
