@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Aegis Protocol V5 — AI Security Firewall',
-  description: 'ERC-7579 Executor Module with Chainlink CRE Oracle. Zero-custody AI trading security.',
+  title: 'Aegis',
+  description: 'Token checks and spending limits for AI trading agents.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

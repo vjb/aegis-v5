@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * V5 Swap UserOp — Submit triggerSwap via ERC-7579 Session Key
  *
@@ -11,7 +10,7 @@
  * Output: Prints tx hash to stdout.
  */
 
-import { getAddress, encodeFunctionData, parseEther, type Address, type Hex } from "viem";
+import { getAddress, encodeFunctionData, type Address, type Hex } from "viem";
 import { createSessionClients, sendSessionKeyUserOp } from "./session.ts";
 import * as dotenv from "dotenv";
 

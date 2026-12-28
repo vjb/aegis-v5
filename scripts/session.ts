@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Shared session key utilities for agent UserOp signing.
  * 
@@ -228,7 +227,7 @@ export async function sendSessionKeyUserOp(
             maxFeePerGas: toHex(userOperation.maxFeePerGas),
             maxPriorityFeePerGas: toHex(userOperation.maxPriorityFeePerGas),
             signature: userOperation.signature,
-        }, { entryPoint: entryPoint07Address }],
+        }, entryPoint07Address],
     }) as any;
 
     userOperation.paymaster = sponsorResult.paymaster;
