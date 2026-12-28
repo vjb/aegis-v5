@@ -8,6 +8,7 @@ import AuditLogTab from './components/AuditLogTab';
 import OracleFeed from './components/OracleFeed';
 import AegisChat from './components/AegisChat';
 import type { Verdict } from '@/lib/audit';
+import { useApi } from '@/lib/useApi';
 
 type Tab = 'agents' | 'firewall' | 'log';
 
@@ -66,9 +67,9 @@ export default function Home() {
   const [request, setRequest] = useState<{ id: number; token: string } | null>(null);
   const [lastVerdict, setLastVerdict] = useState<Verdict | null>(null);
   const [checks, setChecks] = useState(0);
-  const [wallet, setWallet] = useState<WalletInfo | null>(null);
-  const [walletError, setWalletError] = useState<string | null>(null);
-  const [checkerUp, setCheckerUp] = useState<boolean | null>(null);
+  const { data: wallet, error: walletError } = useApi<WalletInfo>('/api/wallet', { version: checks });
+  const checker = useApi<{ running: boolean }>('/api/docker-status', { everyMs: 10_000 });
+  const checkerUp = checker.error ? false : (checker.data?.running ?? null);
 
   // Panel widths in percent; the right panel takes the rest
   const [leftPct, setLeftPct] = useState(40);
@@ -89,33 +90,6 @@ export default function Home() {
   }, []);
 
   const rightPct = Math.max(15, 100 - leftPct - centerPct);
-
-  useEffect(() => {
-    const loadWallet = async () => {
-      try {
-        const data = await (await fetch('/api/wallet')).json();
-        if (data.error) throw new Error(data.error);
-        setWallet(data);
-        setWalletError(null);
-      } catch (e) {
-        setWalletError(e instanceof Error ? e.message : 'Unknown error');
-      }
-    };
-    void loadWallet();
-  }, [checks]);
-
-  useEffect(() => {
-    const askDocker = async () => {
-      try {
-        setCheckerUp((await (await fetch('/api/docker-status')).json()).running);
-      } catch {
-        setCheckerUp(false);
-      }
-    };
-    void askDocker();
-    const timer = setInterval(() => void askDocker(), 10_000);
-    return () => clearInterval(timer);
-  }, []);
 
   const startCheck = (token: string) => setRequest((last) => ({ id: (last?.id ?? 0) + 1, token }));
 
@@ -139,7 +113,7 @@ export default function Home() {
         </div>
 
         <span title="The checker runs in the aegis-oracle-node container. Start it with: docker compose up --build -d" style={{ color: checkerColor }}>
-          {checkerUp === null ? 'Looking for the checker…' : checkerUp ? 'Checker running' : 'Checker not running: new checks can't finish'}
+          {checkerUp === null ? 'Looking for the checker…' : checkerUp ? 'Checker running' : 'Checker not running, so new checks will fail'}
         </span>
 
         {walletError && <span style={{ color: 'var(--red)' }}>{walletError}</span>}

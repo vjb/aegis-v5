@@ -1,35 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ExternalLink, Loader2, Save, ToggleLeft, ToggleRight } from 'lucide-react';
 import { CHECK_NOT_FINISHED, RISK_BITS } from '@/lib/risks';
+import { useApi } from '@/lib/useApi';
 
 type Rules = { riskMask: number; maxTax: number };
 
 export default function FirewallTab() {
-    const [saved, setSaved] = useState<Rules | null>(null);
-    const [rules, setRules] = useState<Rules | null>(null);
+    const { data: saved, error: readError, reload } = useApi<Rules>('/api/firewall');
+    /** Changes that are not on chain yet. */
+    const [draft, setDraft] = useState<Rules | null>(null);
     const [saving, setSaving] = useState(false);
     const [links, setLinks] = useState<string[]>([]);
-    const [error, setError] = useState<string | null>(null);
-
-    const load = useCallback(async () => {
-        try {
-            const data = await (await fetch('/api/firewall')).json();
-            if (data.error) throw new Error(data.error);
-            setSaved(data);
-            setRules(data);
-        } catch (e) {
-            setError(e instanceof Error ? e.message : 'Unknown error');
-        }
-    }, []);
-
-    useEffect(() => { void load(); }, [load]);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const error = saveError ?? readError;
+    const rules = readError ? null : (draft ?? saved);
 
     const save = async () => {
         if (!rules || !saved) return;
         setSaving(true);
-        setError(null);
+        setSaveError(null);
         setLinks([]);
         try {
             const res = await fetch('/api/firewall', {
@@ -43,9 +34,10 @@ export default function FirewallTab() {
             const data = await res.json();
             if (data.error) throw new Error(data.error);
             setLinks(data.links);
-            await load();
+            setDraft(null);
+            reload();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Unknown error');
+            setSaveError(e instanceof Error ? e.message : 'Unknown error');
         } finally {
             setSaving(false);
         }
@@ -79,7 +71,7 @@ export default function FirewallTab() {
                         const Icon = on ? ToggleRight : ToggleLeft;
                         return (
                             <button key={risk.name} disabled={always || saving} aria-pressed={on}
-                                onClick={() => setRules({ ...rules, riskMask: rules.riskMask ^ (1 << bit) })}
+                                onClick={() => setDraft({ ...rules, riskMask: rules.riskMask ^ (1 << bit) })}
                                 className="card w-full text-left flex items-center gap-4" style={{ padding: '14px 18px', marginBottom: 10 }}>
                                 <Icon className="w-5 h-5 flex-shrink-0" style={{ color: on ? 'var(--cyan)' : 'var(--text-muted)' }} />
                                 <span className="flex-1">
@@ -95,7 +87,7 @@ export default function FirewallTab() {
                     <label className="card block mono text-xs" style={{ padding: 18, marginTop: 20, color: 'var(--text-muted)' }}>
                         Hidden tax above {rules.maxTax}% counts as a risk
                         <input type="range" min={0} max={50} step={1} value={rules.maxTax} disabled={saving}
-                            onChange={(e) => setRules({ ...rules, maxTax: Number(e.target.value) })} style={{ width: '100%' }} />
+                            onChange={(e) => setDraft({ ...rules, maxTax: Number(e.target.value) })} style={{ width: '100%' }} />
                         This limit is only given to the AI models. GoPlus does not use it.
                     </label>
 

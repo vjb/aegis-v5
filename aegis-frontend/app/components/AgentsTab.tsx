@@ -1,63 +1,42 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import type { Agent } from '@/lib/agents';
+import { useApi } from '@/lib/useApi';
 
 const ROBOTS = ['nova', 'cipher', 'rex', 'phantom', 'default'];
 const robotFor = (address: string) => `/robots/${ROBOTS[parseInt(address.slice(-2), 16) % ROBOTS.length]}.png`;
 
 export default function AgentsTab() {
-    const [agents, setAgents] = useState<Agent[]>([]);
-    const [fundsEth, setFundsEth] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const { data, error: readError, loading, reload } = useApi<{ agents: Agent[]; fundsEth: string }>('/api/agents');
+    // Old numbers could be wrong by now, so show none after a failure.
+    const agents = (!readError && data?.agents) || [];
 
     const [showForm, setShowForm] = useState(false);
     const [address, setAddress] = useState('');
     const [budget, setBudget] = useState(0.05);
     const [sending, setSending] = useState(false);
-
-    const load = useCallback(async () => {
-        try {
-            const data = await (await fetch('/api/agents')).json();
-            if (data.error) throw new Error(data.error);
-            setAgents(data.agents);
-            setFundsEth(data.fundsEth);
-            setError(null);
-        } catch (e) {
-            // Old numbers could be wrong by now, so show none.
-            setAgents([]);
-            setFundsEth(null);
-            setError(e instanceof Error ? e.message : 'Unknown error');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => { void load(); }, [load]);
-
-    const refresh = () => {
-        setLoading(true);
-        void load();
-    };
+    const [sendError, setSendError] = useState<string | null>(null);
+    const error = sendError ?? readError;
 
     const change = async (body: { action: 'subscribe' | 'revoke'; address: string; budgetEth?: number }) => {
         setSending(true);
+        setSendError(null);
         try {
             const res = await fetch('/api/agents', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),
             });
-            const data = await res.json();
-            if (data.error) throw new Error(data.error);
+            const answer = await res.json();
+            if (answer.error) throw new Error(answer.error);
             setShowForm(false);
             setAddress('');
-            await load();
+            reload();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Unknown error');
+            setSendError(e instanceof Error ? e.message : 'Unknown error');
         } finally {
             setSending(false);
         }
@@ -70,11 +49,11 @@ export default function AgentsTab() {
                     <h2 className="font-semibold text-base">Agents</h2>
                     <p className="mono text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
                         {loading ? 'Reading the contract…' : `${agents.filter((a) => a.active).length} active`}
-                        {fundsEth !== null && <span className="ml-3">The contract holds {fundsEth} test ETH</span>}
+                        {data && !readError && <span className="ml-3">The contract holds {data.fundsEth} test ETH</span>}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <button onClick={refresh} className="btn btn-ghost" style={{ padding: '8px 10px' }} title="Read again">
+                    <button onClick={reload} className="btn btn-ghost" style={{ padding: '8px 10px' }} title="Read again">
                         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     </button>
                     <button onClick={() => setShowForm((shown) => !shown)} className="btn btn-cyan">

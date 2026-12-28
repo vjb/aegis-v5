@@ -6,7 +6,7 @@ import type { AuditEvent, Verdict } from '@/lib/audit';
 import { TOKENS } from '@/lib/tokens';
 
 type Step = Extract<AuditEvent, { type: 'step' }>;
-type Model = Omit<Extract<AuditEvent, { type: 'model' }>, 'type'>;
+type Model = Extract<AuditEvent, { type: 'model' }>;
 type Run = { id: number; token: string; steps: Step[]; models: Model[]; verdict?: Verdict; error?: string };
 
 /** Replaces the item with the same key, or adds it at the end. */
@@ -17,8 +17,7 @@ function upsert<T>(items: T[], item: T, same: (other: T) => boolean): T[] {
 function apply(run: Run, event: AuditEvent): Run {
     if (event.type === 'step') return { ...run, steps: upsert(run.steps, event, (step) => step.id === event.id) };
     if (event.type === 'verdict') return { ...run, verdict: event.verdict };
-    const { type: _, ...model } = event;
-    return { ...run, models: upsert(run.models, model, (other) => other.model === model.model) };
+    return { ...run, models: upsert(run.models, event, (other) => other.model === event.model) };
 }
 
 const TITLE = { APPROVED: 'APPROVED', BLOCKED: 'BLOCKED', ERROR: 'NO RESULT' } as const;

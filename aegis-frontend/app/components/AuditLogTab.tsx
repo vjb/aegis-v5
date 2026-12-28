@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { LogEntry } from '@/lib/log';
+import { useApi } from '@/lib/useApi';
 
 const BADGE: Record<LogEntry['kind'], string> = {
     Requested: 'badge-amber',
@@ -13,25 +13,8 @@ const BADGE: Record<LogEntry['kind'], string> = {
 
 /** Contract events, read again after each check and every 15 seconds. */
 export default function AuditLogTab({ version }: { version: number }) {
-    const [entries, setEntries] = useState<LogEntry[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
-    const load = useCallback(async () => {
-        try {
-            const data = await (await fetch('/api/events')).json();
-            if (data.error) throw new Error(data.error);
-            setEntries(data.entries);
-            setError(null);
-        } catch (e) {
-            setError(e instanceof Error ? e.message : 'Unknown error');
-        }
-    }, []);
-
-    useEffect(() => {
-        void load();
-        const timer = setInterval(() => void load(), 15_000);
-        return () => clearInterval(timer);
-    }, [load, version]);
+    const { data, error } = useApi<{ entries: LogEntry[] }>('/api/events', { version, everyMs: 15_000 });
+    const entries = data?.entries;
 
     return (
         <div>
