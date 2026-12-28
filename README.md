@@ -14,7 +14,7 @@ cd aegis-v5
 node scripts/demo.ts
 ```
 
-It finishes in under a second. The checker looks at four made-up cases: one passes, and three are blocked. The AI answers in this demo are written samples, so it shows what Aegis does with an answer, not how good the answers are.
+It finishes in under a second. The checker looks at four made-up cases: one passes, and three are blocked. The token safety facts and AI answers in this demo are written samples, so it shows what Aegis does with an answer, not how good the answers are.
 
 ## How it works
 
@@ -23,10 +23,10 @@ An AI agent with a wallet can be tricked into buying a token that can never be s
 ```mermaid
 sequenceDiagram
     participant A as AI agent
-    participant C as Aegis contract
+    participant C as Contract
     participant K as Checker
     participant G as GoPlus
-    participant M as GPT-4o and Llama-3
+    participant M as Two AI models
     A->>C: Check this token
     C->>K: Request 7, for this agent and token
     K->>G: Is it a known trap?
@@ -44,7 +44,7 @@ sequenceDiagram
     end
 ```
 
-[GoPlus](https://gopluslabs.io) is a token safety service. Two AI models read the token's source code separately, and either one can block the trade. If a service is down, an answer can't be read or the code is too long to send whole, the trade is blocked too.
+[GoPlus](https://gopluslabs.io) is a token safety service. Two AI models (GPT-4o and Llama-3) read the token's source code separately, and either one can block the trade. If a service is down, an answer can't be read or the code is too long to send whole, the trade is blocked too.
 
 An approval is good for one agent, one token and one trade. The owner chooses which risks matter, but can't switch off the rule that an unfinished check blocks.
 
@@ -69,7 +69,7 @@ The tests use stand-ins for the AI models, GoPlus and the blockchain, so they ne
 - **This is a test network project.** It has had no outside security review. Don't put real money in it.
 - **The contract holds the trading funds.** They don't stay in your own wallet, and the owner can withdraw them.
 - **The owner is trusted.** The owner passes on the checker's result and could pass on a false one.
-- **Agents that share one Safe share one budget.** The contract sees the Safe's address, not the agent behind it. Give each agent its own Safe.
+- **Agents that share one Safe smart-contract wallet share one budget.** The contract sees the Safe's address, not the agent behind it. Give each agent its own Safe.
 - **Long contracts are refused.** The limit is 15,000 characters, and many real tokens are longer.
 - **AI models make mistakes.** Two of them can still both miss a trap.
 - **The dashboard has no login** and signs with the owner's key. Run it only on your own computer.
