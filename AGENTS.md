@@ -15,6 +15,7 @@ Aegis is a smart contract that limits what a trading agent may spend, plus a che
 | `scripts/` | The offline demo, and session key transactions |
 | `test/` | Foundry tests (`.sol`) and Node tests (`.ts`) |
 | `docs/sample_output/`, `docs/results/` | Saved output of real runs |
+| `.claude/skills/add-risk-check/SKILL.md` | Procedure for adding a fail-closed GoPlus or AI risk check |
 
 ## Commands
 
@@ -45,6 +46,6 @@ In `cre-node/`: `bun install --ignore-scripts`, then `bun run typecheck`.
 
 1. Put decisions in `risk.ts`, `audit.ts` or the contract, where they can be tested without a network.
 2. Add a test that fails without the change.
-3. The risk bits are listed in `cre-node/risk.ts` and named in `aegis-frontend/lib/risks.ts`. Change both.
+3. The risk bits are listed in `cre-node/risk.ts` and named in `aegis-frontend/lib/risks.ts`. Change both; follow [`.claude/skills/add-risk-check/SKILL.md`](.claude/skills/add-risk-check/SKILL.md).
 4. A new event or function signature also has to change in `aegis-frontend/lib/module.ts`, and in `scripts/` if a session key uses it.
 5. Don't deploy, send transactions or call paid services unless you were asked to.
