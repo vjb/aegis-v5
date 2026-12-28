@@ -2,7 +2,7 @@
 
 This uses Base Sepolia, a test network. Use a new wallet that has never held real money.
 
-1. Copy `.env.example` to `.env` and fill it in. You need keys for Etherscan, OpenAI and Groq, and some Base Sepolia test ETH.
+1. Copy `.env.example` to `.env` and fill it in. Set `PRIVATE_KEY`, `KEYSTONE_FORWARDER` (Chainlink's forwarder address for Base Sepolia, read when deploying below) and keys for Etherscan, OpenAI and Groq, and fund the wallet with some Base Sepolia test ETH.
 2. Deploy the contract:
 
    ```sh
@@ -32,21 +32,27 @@ The sample tokens work at any deployment, because the checker knows them by addr
 
 ## Session keys
 
-An agent can also act through a Safe with a session key, which may call only `requestAudit` and `triggerSwap`. This needs a Pimlico key and `AGENT_PRIVATE_KEY` in `.env`:
+An agent can also act through a Safe with a session key, which may call only `requestAudit` and `triggerSwap`. Put a Pimlico key and `AGENT_PRIVATE_KEY` in `.env`. First, as the owner (using `PRIVATE_KEY`), deploy the Safe and give it a 0.05 ETH budget:
+
+```sh
+node scripts/setup_session.ts
+```
+
+After that, the agent scripts need only `AGENT_PRIVATE_KEY` (not `PRIVATE_KEY`) and stop when the budget runs low instead of refilling it:
 
 ```sh
 node scripts/request_audit.ts <token address>
 node scripts/trigger_swap.ts <token address> <amount in wei> 1
 ```
 
-The first run creates a Safe for that session key and gives it a budget of 0.05 ETH. The dashboard only runs checks for the owner, so between the two commands you run the checker on the first transaction yourself, and pass on the risk code it prints:
+The dashboard only runs checks for the owner, so between the two agent commands you run the checker on the first transaction yourself, and pass on the risk code it prints:
 
 ```sh
-docker exec aegis-oracle-node cre workflow simulate . --target base-sepolia --evm-tx-hash <transaction> --trigger-index 0 --evm-event-index 0 --non-interactive
+docker exec aegis-oracle-node cre workflow simulate . --target base-sepolia --evm-tx-hash <transaction> --trigger-index 0 --evm-event-index <event index> --non-interactive
 cast send <module address> "onReportDirect(uint256,uint256)" <trade id> <risk code> --rpc-url https://sepolia.base.org --interactive
 ```
 
-The trade id is the first indexed value of the `AuditRequested` event in that transaction.
+`<event index>` is `AuditRequested`'s 0-based position in that transaction's logs (`0` is the first event in the transaction, `1` is the second, and so on; a session-key UserOp emits `EntryPoint` events before `AuditRequested`, so check the transaction's `Logs` tab on BaseScan or `cast receipt <transaction>`). The trade id is the first indexed value of that `AuditRequested` event.
 
 ## Delivering results through Chainlink
 

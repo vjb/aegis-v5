@@ -1,4 +1,4 @@
-import { connect, EXPLORER, failed } from '@/lib/module';
+import { checkLocalPost, connect, EXPLORER, failed } from '@/lib/module';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +18,8 @@ export async function GET() {
 
 /** Sends one transaction for each setting that is given. */
 export async function POST(request: Request) {
+    const refused = checkLocalPost(request);
+    if (refused) return refused;
     try {
         const { riskMask, maxTax } = await request.json();
         if (riskMask !== undefined && !(Number.isInteger(riskMask) && riskMask >= 0 && riskMask <= 0xffff)) {

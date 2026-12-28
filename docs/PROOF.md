@@ -18,7 +18,7 @@ Each claim, what backs it, and how to check it yourself. Tests marked "stand-ins
 
 ## Test results for this code
 
-Raw output from GitHub, 28 December 2026: [24 contract tests](results/contract-tests-2026-12-28.txt) and [33 checker, dashboard and session tests](results/node-tests-2026-12-28.txt), all passing. They ran on commit [`bb5e64f`](https://github.com/vjb/aegis-v5/commit/bb5e64fde168aa6e627626906b952f1097907660) in [this run](https://github.com/vjb/aegis-v5/actions/runs/52228163624). Only documentation has changed since that commit, apart from one setting that marks the checker as an ES module.
+Raw output from GitHub, 28 December 2026: [24 contract tests](results/contract-tests-2026-12-28.txt) and [33 checker, dashboard and session tests](results/node-tests-2026-12-28.txt), all passing on commit [`bb5e64f`](https://github.com/vjb/aegis-v5/commit/bb5e64fde168aa6e627626906b952f1097907660) in [this run](https://github.com/vjb/aegis-v5/actions/runs/52228163624). Six more Node tests were added afterwards for `AuditRequested` topic filtering, local dashboard `POST` checks, receipt event-index lookup, and separating owner Safe setup from agent session-key scripts (`pnpm test:node`).
 
 ## Saved runs of the older code
 

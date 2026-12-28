@@ -3,13 +3,13 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseEventLogs } from 'viem';
 import { runAudit, type Chain, type RunChecker } from '@/lib/audit';
-import { connect, failed, MODULE_ABI } from '@/lib/module';
+import { checkLocalPost, connect, failed, findAuditRequested, MODULE_ABI } from '@/lib/module';
 import { findToken, type Token } from '@/lib/tokens';
 
 export const dynamic = 'force-dynamic';
 
 /** Runs the CRE workflow in its container, in simulation, on a request that is already on chain. */
-const runChecker: RunChecker = (requestTx, onLine) =>
+const runChecker: RunChecker = (requestTx, eventIndex, onLine) =>
     new Promise((resolve, reject) => {
         const child = spawn(
             'docker',
@@ -18,7 +18,7 @@ const runChecker: RunChecker = (requestTx, onLine) =>
                 'cre', 'workflow', 'simulate', '.',
                 '--target', 'base-sepolia',
                 '--evm-tx-hash', requestTx,
-                '--trigger-index', '0', '--evm-event-index', '0', '--non-interactive',
+                '--trigger-index', '0', '--evm-event-index', String(eventIndex), '--non-interactive',
             ],
             { cwd: path.resolve(process.cwd(), '..') },
         );
@@ -38,8 +38,8 @@ function moduleChain(token: Token): Chain {
         async requestAudit() {
             const hash = await walletClient.writeContract({ ...module, functionName: 'requestAudit', args: [token.address] });
             const { logs } = await publicClient.waitForTransactionReceipt({ hash });
-            const [event] = parseEventLogs({ abi: MODULE_ABI, logs, eventName: 'AuditRequested' });
-            return { hash, tradeId: event?.args.tradeId ?? null };
+            const found = findAuditRequested(logs, module.address);
+            return { hash, tradeId: found?.tradeId ?? null, eventIndex: found?.eventIndex ?? 0 };
         },
         async report(tradeId, riskCode) {
             const hash = await walletClient.writeContract({
@@ -57,6 +57,8 @@ function moduleChain(token: Token): Chain {
 }
 
 export async function POST(request: Request) {
+    const refused = checkLocalPost(request);
+    if (refused) return refused;
     let token: Token | undefined;
     let chain: Chain;
     try {
