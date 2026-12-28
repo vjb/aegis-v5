@@ -25,3 +25,7 @@ The old callback was `onReport(uint256,uint256)`, but Chainlink calls `onReport(
 ## The caller is the account, not the agent
 
 A demo trade left the agent's budget unchanged, because the trade came from a Safe and the contract charged the Safe. Agents that share a Safe share its budget. This is still true, and `test_limit_agentsSharingOneAccountShareItsBudget` records it so that nobody assumes otherwise.
+
+## Switched-off type checks hide real mistakes
+
+The old checker file began with `@ts-nocheck`. With checks back on, the first run failed: confidential requests were being made from a single node's runtime, while [Chainlink's guide](https://docs.chain.link/cre/guides/workflow/using-confidential-http-client/making-requests-ts) uses the workflow's own. Reading that guide turned up a second problem. Chainlink fills in `{{names}}` found in a request body with secrets, so [token code is now escaped](cre-node/risk.ts) before it is sent.

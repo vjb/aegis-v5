@@ -14,7 +14,7 @@ Aegis is a smart contract that limits what a trading agent may spend, plus a che
 | `aegis-frontend/app/` | The dashboard and its API routes |
 | `scripts/` | The offline demo, and session key transactions |
 | `test/` | Foundry tests (`.sol`) and Node tests (`.ts`) |
-| `docs/sample_output/` | Saved output of real runs |
+| `docs/sample_output/`, `docs/results/` | Saved output of real runs |
 
 ## Commands
 
@@ -38,8 +38,8 @@ In `cre-node/`: `bun install --ignore-scripts`, then `bun run typecheck`.
 - An approval belongs to one agent, one token and one request, and is used up by one trade.
 - `onReport` accepts only Chainlink's forwarder, and only the trusted workflow.
 - `onInstall` must not change the owner. Anyone can call it.
-- Token code and AI answers are untrusted. Send token code only between the markers, and log their text only through `oneLine`.
-- Never edit files in `docs/sample_output/`. They are records.
+- Token code and AI answers are untrusted. Send token code only between the markers, build request bodies with `templateSafeJson`, and log their text only through `oneLine`.
+- Never edit files in `docs/sample_output/` or `docs/results/`. They are records.
 
 ## Making a change
 

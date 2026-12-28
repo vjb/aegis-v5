@@ -1,0 +1,62 @@
+﻿2026-12-28T05:00:16.8603843Z ##[group]Run pnpm test:node
+2026-12-28T05:00:16.8604258Z [36;1mpnpm test:node[0m
+2026-12-28T05:00:16.8633264Z shell: /usr/bin/bash -e {0}
+2026-12-28T05:00:16.8633796Z env:
+2026-12-28T05:00:16.8634254Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-28T05:00:16.8634765Z ##[endgroup]
+2026-12-28T05:00:17.1270438Z 
+2026-12-28T05:00:17.1272016Z > aegis-protocol-v5@5.0.0 test:node /home/runner/work/aegis-v5/aegis-v5
+2026-12-28T05:00:17.1273280Z > node --test "test/*.test.ts"
+2026-12-28T05:00:17.1273993Z 
+2026-12-28T05:00:17.3369699Z (node:2491) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/aegis-v5/aegis-v5/aegis-frontend/lib/audit.ts is not specified and it doesn't parse as CommonJS.
+2026-12-28T05:00:17.3385046Z Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-12-28T05:00:17.3387016Z To eliminate this warning, add "type": "module" to /home/runner/work/aegis-v5/aegis-v5/aegis-frontend/package.json.
+2026-12-28T05:00:17.3389439Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-28T05:00:17.3391514Z (node:2491) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/aegis-v5/aegis-v5/cre-node/risk.ts is not specified and it doesn't parse as CommonJS.
+2026-12-28T05:00:17.3393800Z Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-12-28T05:00:17.3395518Z To eliminate this warning, add "type": "module" to /home/runner/work/aegis-v5/aegis-v5/cre-node/package.json.
+2026-12-28T05:00:17.3629425Z ✔ writes the checker's code, and takes the answer from the contract (3.099153ms)
+2026-12-28T05:00:17.3678543Z ✔ writes nothing when Docker can't start (0.310192ms)
+2026-12-28T05:00:17.3691024Z ✔ writes nothing when the checker prints nothing (0.168953ms)
+2026-12-28T05:00:17.3730381Z ✔ writes nothing when the checker fails after printing a code (0.154632ms)
+2026-12-28T05:00:17.3736811Z ✔ writes nothing when the checker is killed (0.189351ms)
+2026-12-28T05:00:17.3768044Z ✔ writes nothing when two codes are printed (0.168618ms)
+2026-12-28T05:00:17.3788087Z ✔ writes nothing when the code is too big (0.152306ms)
+2026-12-28T05:00:17.3793827Z ✔ does not run the checker when the request was not recorded (0.226871ms)
+2026-12-28T05:00:17.3949021Z ✔ never says approved when the result was not confirmed on chain (0.411331ms)
+2026-12-28T05:00:17.3951178Z ✔ text from a token or a model can't pass as the risk code (0.333144ms)
+2026-12-28T05:00:17.3973990Z ✔ shows what each model said, and says when one gave no usable answer (0.339759ms)
+2026-12-28T05:00:17.3975351Z ✔ the log shows contract events, newest first (0.396298ms)
+2026-12-28T05:00:17.3976360Z ✔ a token is found by its exact name only (0.166598ms)
+2026-12-28T05:00:17.3977584Z ✔ the dashboard names every risk bit the checker can set (0.08552ms)
+2026-12-28T05:00:17.3979570Z (node:2492) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/aegis-v5/aegis-v5/cre-node/risk.ts is not specified and it doesn't parse as CommonJS.
+2026-12-28T05:00:17.3981447Z Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-12-28T05:00:17.3982940Z To eliminate this warning, add "type": "module" to /home/runner/work/aegis-v5/aegis-v5/cre-node/package.json.
+2026-12-28T05:00:17.3984632Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-28T05:00:17.3985968Z ✔ passes only when both models answer and neither sees a risk (4.948966ms)
+2026-12-28T05:00:17.3987240Z ✔ one worried model is enough to set the bit (0.305264ms)
+2026-12-28T05:00:17.3988340Z ✔ blocks when one model fails: HTTP error (0.219736ms)
+2026-12-28T05:00:17.3989344Z ✔ blocks when one model fails: network error (0.24875ms)
+2026-12-28T05:00:17.3990382Z ✔ blocks when one model fails: body is not JSON (0.22698ms)
+2026-12-28T05:00:17.3991422Z ✔ blocks when one model fails: answer is not JSON (3.330935ms)
+2026-12-28T05:00:17.3992453Z ✔ blocks when one model fails: answer is empty (0.202728ms)
+2026-12-28T05:00:17.3993813Z ✔ blocks when one model fails: a key is missing (4.877637ms)
+2026-12-28T05:00:17.3994819Z ✔ blocks when one model fails: a value is text (0.201425ms)
+2026-12-28T05:00:17.3996075Z ✔ blocks when both models fail, and when there are none (0.384437ms)
+2026-12-28T05:00:17.3997532Z ✔ a risk seen by one model is kept when the other fails (0.237886ms)
+2026-12-28T05:00:17.3998949Z ✔ refuses source over the limit without sending any of it (0.260885ms)
+2026-12-28T05:00:17.4000337Z ✔ token code goes only in the user message, inside the markers (0.409388ms)
+2026-12-28T05:00:17.4001617Z ✔ refuses code that tries to close the markers early (0.124157ms)
+2026-12-28T05:00:17.4002877Z ✔ model text can't add a log line of its own (0.184895ms)
+2026-12-28T05:00:17.4004250Z ✔ GoPlus: known answers set bits, and missing answers block (0.183757ms)
+2026-12-28T05:00:17.4005810Z ✔ token code can't ask Chainlink's enclave for a secret (0.902256ms)
+2026-12-28T05:00:17.4007430Z ✔ maxTax falls back to 5 when the setting is unusable (0.198293ms)
+2026-12-28T05:00:17.9834801Z ✔ a session key may call two functions, on the module only (2.940509ms)
+2026-12-28T05:00:18.0123430Z ℹ tests 33
+2026-12-28T05:00:18.0123777Z ℹ suites 0
+2026-12-28T05:00:18.0124009Z ℹ pass 33
+2026-12-28T05:00:18.0124269Z ℹ fail 0
+2026-12-28T05:00:18.0124501Z ℹ cancelled 0
+2026-12-28T05:00:18.0124738Z ℹ skipped 0
+2026-12-28T05:00:18.0124954Z ℹ todo 0
+2026-12-28T05:00:18.0125211Z ℹ duration_ms 835.685916
